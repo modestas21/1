@@ -407,11 +407,11 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
         sansas = best_ou_p
         kof = round(0.94 / sansas, 2)
     elif (btts_pct / 100.0) >= 0.65 and (btts_pct / 100.0) > sansas:
-        pav = f"BTTS: {btts_txt}"
+        pav = btts_txt if sport == "Basketball" else f"BTTS: {btts_txt}"
         sansas = btts_pct / 100.0
         kof = round(0.94 / sansas, 2)
     elif ((100.0 - btts_pct) / 100.0) >= 0.68 and ((100.0 - btts_pct) / 100.0) > sansas:
-        pav = f"BTTS: {btts_txt}"
+        pav = btts_txt if sport == "Basketball" else f"BTTS: {btts_txt}"
         sansas = (100.0 - btts_pct) / 100.0
         kof = round(0.94 / sansas, 2)
 
@@ -487,6 +487,11 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
 
 
 def evaluate_bet_win(pk, hg, ag):
+    if "Fora:" in pk:
+        if "-4.5" in pk:
+            return (hg - 4.5) > ag
+        if "-3.5" in pk:
+            return (ag - 3.5) > hg
     m_ov = re.search(r"OVER\s+([0-9]+(?:\.[0-9]+)?)", pk)
     if m_ov:
         return (hg + ag) > float(m_ov.group(1))
