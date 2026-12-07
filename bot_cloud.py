@@ -45,10 +45,12 @@ LOCAL_HTML = os.path.join(DATA_DIR, "geriausi_statymai.html")
 SITE_HTML = os.path.join(SITE_DIR, "index.html")
 
 SOFA_API = "https://api.sofascore.com/api/v1/sport/football"
+SOFA_BASKETBALL_API = "https://api.sofascore.com/api/v1/sport/basketball"
+EUROLEAGUE_API = "https://api.sofascore.com/api/v1/unique-tournament/138"
 SPORTSMOLE_URL = "https://www.sportsmole.co.uk/football/"
 SCORES365_API = (
     "https://webws.365scores.com/web/games/allscores/"
-    "?appTypeId=5&langId=1&timezoneName=Europe/Vilnius&userCountryId=128&sports=1&showOdds=true"
+    "?appTypeId=5&langId=1&timezoneName=Europe/Vilnius&userCountryId=128&sports=1,2&showOdds=true"
 )
 SPORTSDB_API = "https://www.thesportsdb.com/api/v1/json/3/eventsday.php?s=Soccer&d="
 OPENLIGA_API = "https://api.openligadb.de/getmatchdata/bl1"
@@ -66,6 +68,31 @@ HEADERS = {
 SESSION.headers.update({"User-Agent": HEADERS["User-Agent"]})
 LT_TZ = ZoneInfo("Europe/Vilnius")
 LAST_GIT_PUSH = 0.0
+
+
+def ensure_autostart():
+    if IS_CLOUD or os.name != "nt":
+        return
+    try:
+        import winreg
+
+        bat = os.path.join(BASE_DIR, "PALEISTI_BOTA.bat")
+        if not os.path.exists(bat):
+            return
+        cmd = f'cmd /c start "" "{bat}"'
+        key = winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Run",
+            0,
+            winreg.KEY_SET_VALUE,
+        )
+        winreg.SetValueEx(key, "BettingBot", 0, winreg.REG_SZ, cmd)
+        winreg.CloseKey(key)
+    except Exception:
+        pass
+
+
+ensure_autostart()
 
 
 def to_lt_dt(raw_dt, fallback_str):
@@ -179,7 +206,12 @@ def fetch_all_sources(today_str):
     except Exception:
         pass
 
-    for u_odds in (f"{SOFA_API}/odds/1/featured/{today_str}", f"https://api.sofascore.com/api/v1/odds/1/featured/{today_str}"):
+    for u_odds in (
+        f"{SOFA_API}/odds/1/featured/{today_str}",
+        f"https://api.sofascore.com/api/v1/odds/1/featured/{today_str}",
+        f"https://api.sofascore.com/api/v1/odds/2/featured/{today_str}",
+        f"{SOFA_BASKETBALL_API}/odds/2/featured/{today_str}",
+    ):
         try:
             r = SESSION.get(u_odds, headers=HEADERS, timeout=4).json()
             ev_map = {str(e.get("id")): e for e in (r.get("events") or [])}
@@ -202,7 +234,15 @@ def fetch_all_sources(today_str):
         except Exception:
             pass
 
-    for u_ev in (f"{SOFA_API}/events/live", f"{SOFA_API}/scheduled-events/{today_str}"):
+    for u_ev in (
+        f"{SOFA_API}/events/live",
+        f"{SOFA_API}/scheduled-events/{today_str}",
+        f"{SOFA_BASKETBALL_API}/events/live",
+        f"{SOFA_BASKETBALL_API}/scheduled-events/{today_str}",
+        f"{EUROLEAGUE_API}/events/live",
+        f"{EUROLEAGUE_API}/events/scheduled/{today_str}",
+        f"{EUROLEAGUE_API}/events/next/0",
+    ):
         try:
             evs = SESSION.get(u_ev, headers=HEADERS, timeout=4).json().get("events") or []
             sofa_evs.extend(evs)
@@ -929,15 +969,26 @@ def run_cycle(opened):
     if not IS_CLOUD:
         with open(LOCAL_HTML, "w", encoding="utf-8") as f:
             f.write(html_out)
+        try:
+            if os.path.exists(BANKROLL_FILE):
+                shutil.copyfile(BANKROLL_FILE, os.path.join(SITE_DIR, "bot_bankroll.json"))
+            if os.path.exists(HISTORY_FILE):
+                shutil.copyfile(HISTORY_FILE, os.path.join(SITE_DIR, "ai_atmintis.csv"))
+            shutil.copyfile(__file__, os.path.join(SITE_DIR, "bot_cloud.py"))
+        except Exception:
+            pass
         now_ts = time.time()
         if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 60):
             try:
-                subprocess.run(["git", "add", "index.html"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(["git", "pull", "origin", "main", "--rebase", "--quiet"], cwd=SITE_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(["git", "add", "index.html", "bot_bankroll.json", "ai_atmintis.csv", "bot_cloud.py"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
                 if st_res.returncode != 0:
-                    subprocess.run(["git", "commit", "-m", "live", "--quiet"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(["git", "commit", "-m", "live stats update", "--quiet"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     subprocess.run(["git", "push", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     LAST_GIT_PUSH = now_ts
+                    # Refresh scores, money & matches right after pushing to GitHub
+                    run_cycle(False)
                     print(" -> GitHub svetaine atnaujinta!")
             except Exception as ge:
                 print(" -> Git push praleistas:", ge)
