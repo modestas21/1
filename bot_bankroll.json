@@ -1,6 +1,28 @@
 {
-  "bankroll": 814.56,
+  "bankroll": 750.56,
   "bets": [
+    {
+      "id": "ai_1796678004_15",
+      "d": "2026-12-11 21:30",
+      "m": "Virtus Bologna vs Maccabi Tel Aviv",
+      "p": "🤖 AI: 1 - Virtus Bologna",
+      "o": 1.38,
+      "s": 32.0,
+      "w": 44.16,
+      "st": "Laukiama",
+      "rt": "🤖 AI pastate..."
+    },
+    {
+      "id": "ai_1796678004_14",
+      "d": "2026-12-10 20:45",
+      "m": "Hapoel Tel Aviv vs ASVEL Lyon-Villeurbanne",
+      "p": "🤖 AI: BTTS: Fora: Hapoel Tel -4.5",
+      "o": 1.16,
+      "s": 32.0,
+      "w": 37.12,
+      "st": "Laukiama",
+      "rt": "🤖 AI pastate..."
+    },
     {
       "id": "ai_1796677044_13",
       "d": "2026-12-07 21:45",
@@ -10,7 +32,7 @@
       "s": 32.0,
       "w": 39.68,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (69') [0:1]"
+      "rt": "🔴 LIVE (70') [0:1]"
     },
     {
       "id": "ai_1796677044_12",
@@ -32,7 +54,7 @@
       "s": 32.0,
       "w": 38.72,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (52') [0:1]"
+      "rt": "🔴 LIVE (53') [0:1]"
     },
     {
       "id": "ai_1796676820_10",
