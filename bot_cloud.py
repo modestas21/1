@@ -1184,22 +1184,39 @@ def run_cycle(opened):
         for idx, r in df.iterrows()
     ]
 
-    hist_list, seen_h = [], set()
+    hist_map = {}
+    if os.path.exists(HISTORY_FILE):
+        try:
+            old_df = pd.read_csv(HISTORY_FILE)
+            for _, orow in old_df.iterrows():
+                obm = str(orow.get("Rungtynes", "")).split("|")[-1].strip()
+                okh = f"{str(orow.get('Data_LT', ''))[:10]}__{obm}"
+                if obm:
+                    hist_map[okh] = {
+                        "Data_LT": str(orow.get("Data_LT", "")),
+                        "Lyga": str(orow.get("Lyga", "AI Pick")),
+                        "Rungtynes": obm,
+                        "Spejimas_Kodas": str(orow.get("Spejimas_Kodas", "")),
+                        "Tikras_Rezultatas": str(orow.get("Tikras_Rezultatas", "")),
+                        "Statusas": str(orow.get("Statusas", "Laukiama")),
+                    }
+        except Exception:
+            pass
+
     for b in ai_st.get("bets", []):
         bm = str(b.get("m", "")).split("|")[-1].strip()
         kh = f"{str(b.get('d', ''))[:10]}__{bm}"
-        if kh in seen_h:
-            continue
-        seen_h.add(kh)
-        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if str(r["Rungtynes"]).split("|")[-1].strip() == bm), "AI Pick")
-        hist_list.append({
+        old_lg = hist_map.get(kh, {}).get("Lyga", "")
+        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if str(r["Rungtynes"]).split("|")[-1].strip() == bm), old_lg or "AI Pick")
+        hist_map[kh] = {
             "Data_LT": b.get("d", ""),
             "Lyga": lg_match,
             "Rungtynes": bm,
             "Spejimas_Kodas": f"{b.get('p', '')} (@{b.get('o', '')}) | {b.get('s', '')} EUR",
             "Tikras_Rezultatas": b.get("rt", ""),
             "Statusas": b.get("st", "Laukiama"),
-        })
+        }
+    hist_list = sorted(hist_map.values(), key=lambda x: str(x.get("Data_LT", "")), reverse=True)
     if hist_list:
         pd.DataFrame(hist_list).to_csv(HISTORY_FILE, index=False, encoding="utf-8-sig")
 
