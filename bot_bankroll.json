@@ -1,6 +1,17 @@
 {
-  "bankroll": 714.28,
+  "bankroll": 720.8,
   "bets": [
+    {
+      "id": "ai_1796680851_19",
+      "d": "2026-12-10 21:45",
+      "m": "Paris Basketball vs Real Madrid",
+      "p": "🤖 AI VALUE: 2 - Real Madrid",
+      "o": 1.93,
+      "s": 45.0,
+      "w": 86.85,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
     {
       "id": "cmb_1796679915",
       "d": "2026-12-11 21:15",
@@ -97,8 +108,9 @@
       "o": 1.61,
       "s": 32.0,
       "w": 51.52,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90'+8') [1:2]"
+      "st": "Laimeta",
+      "rt": "1:2 (✅ +51.52 €)",
+      "settled_ts": 1796680851.4742024
     },
     {
       "id": "ai_1796676820_10",
