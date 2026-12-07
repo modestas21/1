@@ -968,7 +968,7 @@ function apF(){
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
     let sp=tds.length>1?tds[1].innerText:'',riz=tds.length>2?tds[2].innerText:'',lg=tds.length>3?tds[3].innerText:'',res=tds.length>13?tds[13].innerText:'';
-    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg')||lg.toLowerCase().includes('euroleague')))||(tg==='UCL'&&lg.toLowerCase().includes('champions league'))||(tg==='UEL'&&lg.toLowerCase().includes('europa league'))||(tg==='UECL'&&lg.toLowerCase().includes('conference league'))||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
+    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg')||lg.toLowerCase().includes('euroleague')))||(tg==='UCL'&&lg.toLowerCase().includes('uefa champions league'))||(tg==='UEL'&&lg.toLowerCase().includes('europa league'))||(tg==='UECL'&&lg.toLowerCase().includes('conference league'))||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
     r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
   });
 }
