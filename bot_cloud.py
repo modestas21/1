@@ -837,6 +837,25 @@ table.mt th{background:#090d14!important;color:#38bdf8!important;padding:9px 6px
 table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
 @media(max-width:768px){table.mt{display:block;overflow-x:auto;white-space:nowrap}}
 </style></head><body>
+<div id="guestLock" style="position:fixed;inset:0;background:#070a10;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#0d121c;border:1px solid #1e293b;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.7)">
+    <div style="font-size:32px;margin-bottom:8px">&#128274;</div>
+    <h3 style="margin:0 0 6px;color:#f8fafc;font-size:17px">Privati prieiga</h3>
+    <p style="margin:0 0 16px;color:#94a3b8;font-size:12px">&#302;veskite sve&#269;io PIN kod&#261;, kad per&#382;i&#363;r&#279;tum&#279;te AI statymus</p>
+    <input id="guestPinIn" type="password" inputmode="numeric" maxlength="10" placeholder="PIN kodas" onkeydown="if(event.key==='Enter')checkGuestPin()" style="width:100%;padding:10px;text-align:center;font-size:16px;letter-spacing:4px;margin-bottom:10px;border-radius:8px;border:1px solid #334155;background:#080c14;color:#fff">
+    <button onclick="checkGuestPin()" style="width:100%;padding:10px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700">Prisijungti</button>
+    <div id="guestErr" style="color:#f87171;font-size:12px;margin-top:8px;display:none">Neteisingas PIN kodas</div>
+  </div>
+</div>
+<script>
+const GUEST_PIN='1337';
+function checkGuestPin(){
+  let v=document.getElementById('guestPinIn').value.trim();
+  if(v===GUEST_PIN){localStorage.setItem('guest_ok',GUEST_PIN);document.getElementById('guestLock').style.display='none';}
+  else{document.getElementById('guestErr').style.display='block';}
+}
+if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestLock').style.display='none';}
+</script>
 <div class="card flex">
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
