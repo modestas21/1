@@ -487,6 +487,10 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
 
 
 def evaluate_bet_win(pk, hg, ag):
+    if "DNB 1" in pk:
+        return "PUSH" if hg == ag else (hg > ag)
+    if "DNB 2" in pk:
+        return "PUSH" if hg == ag else (ag > hg)
     if "Fora:" in pk:
         if "-4.5" in pk:
             return (hg - 4.5) > ag
@@ -533,6 +537,43 @@ def manage_bankroll(df_all):
             k_short = ((norm_team(pts[0]).split() or [""])[0] + "__" + (norm_team(pts[1]).split() or [""])[0])
             rmap[k_short] = str(r["Rezultatas"])
     for b in st["bets"]:
+        if b.get("st") == "Laukiama" and b.get("combo"):
+            legs = b["combo"]
+            done_cnt, all_ok, parts_rt = 0, True, []
+            for lg_i in legs:
+                lm = str(lg_i.get("m", "")).split("|")[-1].strip()
+                l_pts = lm.split(" vs ")
+                l_sh = ((norm_team(l_pts[0]).split() or [""])[0] + "__" + (norm_team(l_pts[1]).split() or [""])[0]) if len(l_pts) == 2 else lm
+                l_res = rmap.get(lm) or rmap.get(l_sh) or ""
+                if ":" in l_res and ("\u2705" in l_res or "\u274c" in l_res):
+                    try:
+                        hg, ag = map(int, l_res.split("(")[0].strip().split(":"))
+                        w_leg = evaluate_bet_win(str(lg_i.get("p", "")), hg, ag)
+                        if w_leg is None:
+                            w_leg = "\u2705" in l_res
+                        done_cnt += 1
+                        if not w_leg:
+                            all_ok = False
+                        parts_rt.append(f"{hg}:{ag}{'\u2705' if w_leg else '\u274c'}")
+                    except Exception:
+                        pass
+                elif "LIVE" in l_res:
+                    parts_rt.append(l_res.split("LIVE")[-1].strip())
+                else:
+                    parts_rt.append("Laukia")
+            if parts_rt:
+                b["rt"] = " | ".join(parts_rt)
+            if done_cnt == len(legs):
+                if all_ok:
+                    b["st"] = "Laimeta"
+                    b["settled_ts"] = time.time()
+                    b["rt"] = f"{' & '.join(parts_rt)} (\u2705 +{float(b['w']):.2f} \u20ac)"
+                    st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
+                else:
+                    b["st"] = "Pralaimeta"
+                    b["settled_ts"] = time.time()
+                    b["rt"] = f"{' & '.join(parts_rt)} (\u274c -{float(b['s']):.2f} \u20ac)"
+            continue
         bm_clean = str(b.get("m", "")).split("|")[-1].strip()
         b_pts = bm_clean.split(" vs ")
         b_short = ((norm_team(b_pts[0]).split() or [""])[0] + "__" + (norm_team(b_pts[1]).split() or [""])[0]) if len(b_pts) == 2 else bm_clean
@@ -547,7 +588,12 @@ def manage_bankroll(df_all):
                     won = evaluate_bet_win(pk, hg, ag)
                     if won is None:
                         won = "\u2705" in res
-                    if won:
+                    if won == "PUSH":
+                        b["st"] = "Grazinta"
+                        b["settled_ts"] = time.time()
+                        b["rt"] = f"{hg}:{ag} (\u21a9\ufe0f Gr\u0105\u017einta {float(b['s']):.2f} \u20ac)"
+                        st["bankroll"] = round(float(st["bankroll"]) + float(b["s"]), 2)
+                    elif won:
                         b["st"] = "Laimeta"
                         b["settled_ts"] = time.time()
                         b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
@@ -634,7 +680,61 @@ def manage_bankroll(df_all):
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
     if len(akt) < 8 and float(st["bankroll"]) >= 10.0:
+        # Strategija A: 2-Fold Saugus Ekspresas is 2 geriausiu GREEN macu (@1.30 - @1.58)
+        has_combo = any(b.get("st") == "Laukiama" and b.get("combo") for b in st["bets"])
+        if not has_combo and float(st["bankroll"]) >= 25.0:
+            g_legs = []
+            for _, r in df_all.iterrows():
+                if str(r["Rezultatas"]) != "Dar neivyko":
+                    continue
+                mn = str(r["Rungtynes"]).split("|")[-1].strip()
+                if mn in jau:
+                    continue
+                pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
+                if 1.30 <= km <= 1.58 and pm >= 64.0:
+                    g_legs.append((pm, mn, str(r["Statymas"]), km, str(r["Data (LT)"])))
+            g_legs.sort(key=lambda x: x[0], reverse=True)
+            if len(g_legs) >= 2:
+                l1, l2 = g_legs[0], g_legs[1]
+                c_odd = round(l1[3] * l2[3], 2)
+                sm_c = 25.0
+                st["bankroll"] = round(float(st["bankroll"]) - sm_c, 2)
+                st["bets"].insert(0, {
+                    "id": f"cmb_{int(time.time())}",
+                    "d": l1[4],
+                    "m": f"{l1[1]} + {l2[1]}",
+                    "p": f"\U0001F517 EKSPRESAS (2x): {l1[2]} + {l2[2]}",
+                    "o": c_odd,
+                    "s": sm_c,
+                    "w": round(sm_c * c_odd, 2),
+                    "st": "Laukiama",
+                    "rt": "Laukia 2 ivykiu...",
+                    "combo": [{"m": l1[1], "p": l1[2]}, {"m": l2[1], "p": l2[2]}]
+                })
+                jau.add(l1[1]); jau.add(l2[1])
+
         core_v, mid_v, high_r = [], [], []
+        # Strategija B: LIVE 70'+ Velyvo ivarcio Sniper & Favorito Comeback 1X (0:1)
+        for _, r in df_all.iterrows():
+            rz = str(r["Rezultatas"])
+            if "LIVE" not in rz or "[" not in rz:
+                continue
+            mn = str(r["Rungtynes"]).split("|")[-1].strip()
+            if mn in jau:
+                continue
+            try:
+                m_min = re.search(r"LIVE [(]([0-9]+)", rz)
+                cur_m = int(m_min.group(1)) if m_min else 0
+                hg, ag = map(int, rz.split("[")[-1].split("]")[0].split(":"))
+                pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
+                if 70 <= cur_m <= 83 and abs(hg - ag) <= 1 and "OVER 2.5" in str(r["Over/Under 2.5"]):
+                    nxt_line = (hg + ag) + 0.5
+                    core_v.append((1.15, mn, f"OVER {nxt_line} (Velyvas ivartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
+                elif 12 <= cur_m <= 45 and hg == 0 and ag == 1 and pm >= 58.0:
+                    hm_n = mn.split(" vs ")[0]
+                    core_v.append((1.12, mn, f"1X - {hm_n} arba Lyg. (Comeback)", 1.85, str(r["Data (LT)"]), True, "COMEBACK"))
+            except Exception:
+                pass
         for _, r in df_all.iterrows():
             rz = str(r["Rezultatas"])
             ilv = "LIVE" in rz
@@ -663,10 +763,11 @@ def manage_bankroll(df_all):
             bk_now = float(st["bankroll"])
             if tier == "CORE":
                 sm = round(min(bk_now, max(22.0, min(45.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12)))), 0)
-                tg = "\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"
+                tg = "\u26a1 LIVE SNIPER" if tier == "SNIPER" else ("\U0001F504 COMEBACK" if tier == "COMEBACK" else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"))
             elif tier == "MID":
                 sm = round(min(bk_now, max(16.0, min(30.0, bk_now * 0.025))), 0)
-                tg = "\U0001F3AF AI SMART"
+                if pn.startswith("1 - "): pn = "DNB " + pn
+                tg = "\U0001F6E1\ufe0f AI DNB SMART"
             else:
                 sm = round(min(bk_now, max(10.0, min(18.0, bk_now * 0.015))), 0)
                 tg = "\U0001F525 AI RIZIKA"
