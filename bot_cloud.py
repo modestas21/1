@@ -6,7 +6,7 @@ import time
 import math
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import requests
 import pandas as pd
@@ -41,6 +41,7 @@ if not IS_CLOUD:
 BANKROLL_FILE = os.path.join(DATA_DIR, "bot_bankroll.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "ai_atmintis.csv")
 FD_CACHE_FILE = os.path.join(DATA_DIR, "fd_cache.json")
+EUROLEAGUE_QUEUE_FILE = os.path.join(DATA_DIR, "euroleague_queue.json")
 LOCAL_HTML = os.path.join(DATA_DIR, "geriausi_statymai.html")
 SITE_HTML = os.path.join(SITE_DIR, "index.html")
 
@@ -171,8 +172,19 @@ def fetch_footballdata_io(today_str):
     return matches
 
 
+def fetch_euroleague_week(today_str, week_offset=0):
+    target = (datetime.now(LT_TZ) + timedelta(weeks=week_offset)).strftime("%Y-%m-%d")
+    evs = []
+    for u in (f"{EUROLEAGUE_API}/events/scheduled/{target}", f"{EUROLEAGUE_API}/events/next/{week_offset}"):
+        try:
+            evs.extend(SESSION.get(u, headers=HEADERS, timeout=4).json().get("events") or [])
+        except Exception:
+            pass
+    return evs, target
+
+
 def fetch_all_sources(today_str):
-    sm_list, odds_map, games_365, sdb_list, ol_list, sofa_evs, espn_evs = [], {}, [], [], [], [], []
+    sm_list, odds_map, games_365, sdb_list, ol_list, sofa_evs, basket_evs, espn_evs = [], {}, [], [], [], [], [], []
     print(" -> 1/5: SportsMole naujienos...")
     try:
         html_txt = SESSION.get(SPORTSMOLE_URL, timeout=5).text
@@ -234,18 +246,17 @@ def fetch_all_sources(today_str):
         except Exception:
             pass
 
-    for u_ev in (
-        f"{SOFA_API}/events/live",
-        f"{SOFA_API}/scheduled-events/{today_str}",
-        f"{SOFA_BASKETBALL_API}/events/live",
-        f"{SOFA_BASKETBALL_API}/scheduled-events/{today_str}",
-        f"{EUROLEAGUE_API}/events/live",
-        f"{EUROLEAGUE_API}/events/scheduled/{today_str}",
-        f"{EUROLEAGUE_API}/events/next/0",
-    ):
+    for u_ev in (f"{SOFA_API}/events/live", f"{SOFA_API}/scheduled-events/{today_str}"):
         try:
             evs = SESSION.get(u_ev, headers=HEADERS, timeout=4).json().get("events") or []
             sofa_evs.extend(evs)
+        except Exception:
+            pass
+
+    for u_ev in (f"{SOFA_BASKETBALL_API}/events/live", f"{SOFA_BASKETBALL_API}/scheduled-events/{today_str}"):
+        try:
+            evs = SESSION.get(u_ev, headers=HEADERS, timeout=4).json().get("events") or []
+            basket_evs.extend(evs)
         except Exception:
             pass
 
@@ -298,7 +309,7 @@ def fetch_all_sources(today_str):
         pass
 
     print(" -> 5/5: Analizuojami macai...")
-    return list(dict.fromkeys(sm_list)), odds_map, games_365, sdb_list, ol_list, sofa_evs, espn_evs
+    return list(dict.fromkeys(sm_list)), odds_map, games_365, sdb_list, ol_list, sofa_evs, basket_evs, espn_evs
 
 
 def get_best_odds(home, away, omap):
@@ -321,7 +332,7 @@ def get_best_odds(home, away, omap):
     return b1[0], bx[1], b2[2], " vs ".join(list(dict.fromkeys([x[3] for x in pas])))
 
 
-def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, omap, kor_map):
+def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, omap, kor_map, sport="Football"):
     o1, ox, o2, bk_src = get_best_odds(home, away, omap)
     if o1 > 1.01 and o2 > 1.01:
         ih, idr, ia = 1.0 / o1, 1.0 / max(1.5, ox), 1.0 / o2
@@ -434,6 +445,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
         "_status": status,
         "_home": home,
         "_away": away,
+        "_sport": sport,
     }
 
 
@@ -717,7 +729,7 @@ def run_cycle(opened):
     global LAST_GIT_PUSH
     today_str = datetime.now(LT_TZ).strftime("%Y-%m-%d")
     kor_m, ai_txt = load_history_stats()
-    sm_l, o_map, games_365, sdb_l, ol_l, sofa_evs, espn_evs = fetch_all_sources(today_str)
+    sm_l, o_map, games_365, sdb_l, ol_l, sofa_evs, basket_evs, espn_evs = fetch_all_sources(today_str)
 
     raw_rows, seen = [], set()
 
@@ -759,6 +771,67 @@ def run_cycle(opened):
             ))
         except Exception:
             pass
+
+    # Krepšinis (SofaScore Basketball API)
+    for ev in basket_evs:
+        try:
+            eid = f"basket_{ev.get('id')}"
+            if eid in seen:
+                continue
+            seen.add(eid)
+            stt = ev.get("status", {}).get("type", "")
+            if stt not in ("notstarted", "inprogress", "finished"):
+                continue
+            st = "in" if stt == "inprogress" else ("post" if stt == "finished" else "pre")
+            tr = ev.get("tournament", {})
+            lp = f"{tr.get('category', {}).get('name', '')} {tr.get('name', '')}".strip()
+            ts = ev.get("startTimestamp", 0)
+            mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
+            raw_rows.append(analyze_match(
+                ev["homeTeam"]["name"], ev["awayTeam"]["name"], lp, st,
+                int(ev.get("homeScore", {}).get("current", 0) or 0),
+                int(ev.get("awayScore", {}).get("current", 0) or 0),
+                str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m, sport="Basketball"
+            ))
+        except Exception:
+            pass
+
+    # Eurolyga: šios savaitės rungtynes (rodyti), kitų savaitių – eilėje (ne rodyti dar)
+    eu_date = today_str
+    eu_queue = []
+    try:
+        eu_evs, eu_date = fetch_euroleague_week(today_str, 0)
+        for ev in eu_evs:
+            try:
+                eid = f"eu_{ev.get('id')}"
+                if eid in seen:
+                    continue
+                seen.add(eid)
+                stt = ev.get("status", {}).get("type", "")
+                if stt not in ("notstarted", "inprogress", "finished"):
+                    continue
+                st = "in" if stt == "inprogress" else ("post" if stt == "finished" else "pre")
+                ts = ev.get("startTimestamp", 0)
+                mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
+                raw_rows.append(analyze_match(
+                    ev["homeTeam"]["name"], ev["awayTeam"]["name"], "Eurolyga", st,
+                    int(ev.get("homeScore", {}).get("current", 0) or 0),
+                    int(ev.get("awayScore", {}).get("current", 0) or 0),
+                    str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m, sport="Basketball"
+                ))
+            except Exception:
+                pass
+        # Eilės savaitės (1 ir 2 savaitės į priekį) – surinkti bet ne rodyti dar
+        for off in (1, 2):
+            evs, d = fetch_euroleague_week(today_str, off)
+            eu_queue.append({"week": off, "date": d, "count": len(evs)})
+    except Exception:
+        pass
+    try:
+        with open(EUROLEAGUE_QUEUE_FILE, "w", encoding="utf-8") as f:
+            json.dump({"this_week_date": eu_date, "queued": eu_queue}, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
 
     for fdm in fetch_footballdata_io(today_str):
         try:
@@ -867,7 +940,7 @@ def run_cycle(opened):
 
     df["_ord"] = df["_status"].map({"in": 0, "pre": 1, "post": 2}).fillna(1)
     df["_prob"] = pd.to_numeric(df["Tikimybe_%"], errors="coerce").fillna(0.0)
-    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away"]).reset_index(drop=True)
+    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport"]).reset_index(drop=True)
     df.index += 1
 
     df["Mano Statymas"] = [
@@ -980,15 +1053,12 @@ def run_cycle(opened):
         now_ts = time.time()
         if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 60):
             try:
-                subprocess.run(["git", "pull", "origin", "main", "--rebase", "--quiet"], cwd=SITE_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                subprocess.run(["git", "add", "index.html", "bot_bankroll.json", "ai_atmintis.csv", "bot_cloud.py"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(["git", "add", "-A"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
                 if st_res.returncode != 0:
                     subprocess.run(["git", "commit", "-m", "live stats update", "--quiet"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    subprocess.run(["git", "push", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(["git", "push", "-f", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     LAST_GIT_PUSH = now_ts
-                    # Refresh scores, money & matches right after pushing to GitHub
-                    run_cycle(False)
                     print(" -> GitHub svetaine atnaujinta!")
             except Exception as ge:
                 print(" -> Git push praleistas:", ge)
