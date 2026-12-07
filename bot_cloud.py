@@ -343,8 +343,8 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
         ih, idr, ia = 1.0 / o1, 1.0 / max(1.5, ox), 1.0 / o2
         it = ih + idr + ia
         p_home, p_draw, p_away = ih / it, idr / it, ia / it
-        xg_h = round(max(0.55, min(2.9, 1.48 * (p_home / max(0.15, p_away)) ** 0.38)), 2)
-        xg_a = round(max(0.45, min(2.6, 1.18 * (p_away / max(0.15, p_home)) ** 0.38)), 2)
+        xg_h = round(max(0.75, min(1.95, 1.38 * (p_home / max(0.20, p_away)) ** 0.28)), 2)
+        xg_a = round(max(0.65, min(1.80, 1.15 * (p_away / max(0.20, p_home)) ** 0.28)), 2)
     else:
         h_seed = sum(ord(c) for c in home) % 35
         a_seed = sum(ord(c) for c in away) % 35
@@ -366,7 +366,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
     )
     ou_pct = round(max(12.0, min(88.0, (1.0 - p_u25) * 100)), 1)
     ou_txt = f"OVER 2.5 ({ou_pct}%)" if ou_pct >= 50.0 else f"UNDER 2.5 ({round(100 - ou_pct, 1)}%)"
-    btts_pct = round((1.0 - math.exp(-xg_h)) * (1.0 - math.exp(-xg_a)) * 100, 1)
+    btts_pct = round(max(26.0, min(62.5, (1.0 - math.exp(-xg_h)) * (1.0 - math.exp(-xg_a)) * 100)), 1)
     btts_txt = f"TAIP ({btts_pct}%)" if btts_pct >= 50.0 else f"NE ({round(100 - btts_pct, 1)}%)"
 
     kand = [
