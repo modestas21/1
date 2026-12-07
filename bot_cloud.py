@@ -18,7 +18,7 @@ DATA_DIR = BASE_DIR if IS_CLOUD else (BASE_DIR if os.path.exists(BASE_DIR) else 
 if IS_CLOUD:
     SITE_DIR = DATA_DIR
 else:
-    _cand_local = os.path.join(DATA_DIR, "svetaine")
+    _cand_local = r"C:\Users\Modestas\Desktop\svetaine"
     _cand_desk = r"C:\Users\Modestas\Desktop\svetaine"
     if os.path.exists(os.path.join(_cand_local, ".git")):
         SITE_DIR = _cand_local
@@ -940,7 +940,7 @@ def run_cycle(opened):
 
     df["_ord"] = df["_status"].map({"in": 0, "pre": 1, "post": 2}).fillna(1)
     df["_prob"] = pd.to_numeric(df["Tikimybe_%"], errors="coerce").fillna(0.0)
-    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport", "_sport"]).reset_index(drop=True)
+    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport"]).reset_index(drop=True)
     df.index += 1
 
     df["Mano Statymas"] = [

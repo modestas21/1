@@ -1,0 +1,159 @@
+{
+  "bankroll": 814.56,
+  "bets": [
+    {
+      "id": "ai_1796677044_13",
+      "d": "2026-12-07 21:45",
+      "m": "Rodez vs Reims",
+      "p": "🔴 AI LIVE: 2 - Reims (LIVE 0:1)",
+      "o": 1.24,
+      "s": 32.0,
+      "w": 39.68,
+      "st": "Laukiama",
+      "rt": "🔴 LIVE (58') [0:1]"
+    },
+    {
+      "id": "ai_1796677044_12",
+      "d": "2026-12-07 21:45",
+      "m": "Fiorentina vs Cagliari",
+      "p": "🔴 AI LIVE: 1 - Fiorentina (LIVE 2:1)",
+      "o": 1.22,
+      "s": 32.0,
+      "w": 39.04,
+      "st": "Laukiama",
+      "rt": "🔴 LIVE (52') [2:1]"
+    },
+    {
+      "id": "ai_1796676820_11",
+      "d": "2026-12-07 22:00",
+      "m": "Hibernian vs Rangers",
+      "p": "🔴 AI LIVE: 2 - Rangers (LIVE 0:1)",
+      "o": 1.21,
+      "s": 32.0,
+      "w": 38.72,
+      "st": "Laukiama",
+      "rt": "🔴 LIVE (45') [0:1]"
+    },
+    {
+      "id": "ai_1796676820_10",
+      "d": "2026-12-08 01:00",
+      "m": "Nacional Potosí vs San Antonio Bulo Bulo",
+      "p": "🤖 AI: OVER 2.5 (82.9%)",
+      "o": 1.13,
+      "s": 32.0,
+      "w": 36.16,
+      "st": "Laukiama",
+      "rt": "🤖 AI pastate..."
+    },
+    {
+      "id": "ai_1796674757_9",
+      "d": "2026-12-07 21:00",
+      "m": "Preston U21 vs Burnley U21",
+      "p": "🔴 AI LIVE: 1X - Preston U21 arba Lyg. (Saugus)",
+      "o": 1.2,
+      "s": 32.0,
+      "w": 38.4,
+      "st": "Pralaimeta",
+      "rt": "1:2 (❌ -32.00 €)"
+    },
+    {
+      "id": "ai_1796673242_8",
+      "d": "2026-12-07 21:00",
+      "m": "Jong PSV Eindhoven vs De Graafschap",
+      "p": "🔴 AI LIVE: 1 - Jong PSV Eindhoven (LIVE 1:0)",
+      "o": 1.2,
+      "s": 32.0,
+      "w": 38.4,
+      "st": "Laimeta",
+      "rt": "3:1 (✅ +38.40 €)"
+    },
+    {
+      "id": "ai_1796672431_7",
+      "d": "2026-12-07 21:00",
+      "m": "Coventry U21 vs Bromley FC U21",
+      "p": "🔴 AI LIVE: OVER 2.5 (79.6%)",
+      "o": 1.18,
+      "s": 32.0,
+      "w": 37.76,
+      "st": "Laimeta",
+      "rt": "3:2 (✅ +37.76 €)"
+    },
+    {
+      "id": "ai_1796671745_6",
+      "d": "2026-12-07 21:00",
+      "m": "Stockport U21 vs Leeds United U21",
+      "p": "🔴 AI LIVE: 2 - Leeds United U21 (LIVE 0:2)",
+      "o": 1.15,
+      "s": 32.0,
+      "w": 36.8,
+      "st": "Laimeta",
+      "rt": "1:3 (✅ +36.80 €)"
+    },
+    {
+      "id": "ai_1796669682_5",
+      "d": "2026-12-07 21:45",
+      "m": "Chelmsford City vs Hemel Hempstead",
+      "p": "🔥 AI RIZIKA: 2 - Hemel Hempstead",
+      "o": 2.3,
+      "s": 14.0,
+      "w": 32.2,
+      "st": "Laukiama",
+      "rt": "🔴 LIVE (58') [3:0]"
+    },
+    {
+      "id": "ai_1796669682_4",
+      "d": "2026-12-07 21:30",
+      "m": "Olimpia (W) vs Limpio (W)",
+      "p": "🔥 AI RIZIKA: 2 - Limpio (W)",
+      "o": 2.37,
+      "s": 14.0,
+      "w": 33.18,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
+    {
+      "id": "ai_1796669682_3",
+      "d": "2026-12-07 20:00",
+      "m": "Omonia 29th May vs Omonia Nicosia",
+      "p": "🔴 AI LIVE: 2 - Omonia Nicosia (LIVE 0:3)",
+      "o": 1.19,
+      "s": 32.0,
+      "w": 38.08,
+      "st": "Laimeta",
+      "rt": "1:6 (✅ +38.08 €)"
+    },
+    {
+      "id": "ai_1796669682_2",
+      "d": "2026-12-07 19:45",
+      "m": "Maccabi Netanya vs Maccabi Petah Tikva",
+      "p": "🔴 AI LIVE: 1 - Maccabi Netanya (LIVE 2:1)",
+      "o": 1.18,
+      "s": 32.0,
+      "w": 37.76,
+      "st": "Laimeta",
+      "rt": "3:1 (✅ +37.76 €)"
+    },
+    {
+      "id": "ai_1796669682_1",
+      "d": "2026-12-07 19:30",
+      "m": "Dinamo City vs Vllaznia",
+      "p": "🔴 AI LIVE: 1 - Dinamo City (LIVE 2:0)",
+      "o": 1.18,
+      "s": 32.0,
+      "w": 37.76,
+      "st": "Laimeta",
+      "rt": "3:0 (✅ +37.76 €)"
+    },
+    {
+      "id": "ai_1796669682_0",
+      "d": "2026-12-07 20:15",
+      "m": "Al Hilal vs Al Ain",
+      "p": "🔴 AI LIVE: OVER 2.5 (82.9%)",
+      "o": 1.13,
+      "s": 32.0,
+      "w": 36.16,
+      "st": "Pralaimeta",
+      "rt": "1:0 (❌ -32.00 €)"
+    }
+  ]
+}
