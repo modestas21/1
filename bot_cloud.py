@@ -475,6 +475,19 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
     else:
         rez_txt = "Dar neivyko"
 
+    # Galutinis visos eilutes, datos ir koeficientu tikslumo patikrinimas
+    try:
+        dt_obj = datetime.strptime(str(dt_lt)[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
+        if status == "pre" and (datetime.now(LT_TZ) - dt_obj).total_seconds() > 7200:
+            res_txt = "Baigta"
+    except Exception:
+        pass
+    kof = round(max(1.36, min(9.50, float(kof))), 2)
+    sansas = round(max(0.14, min(0.76, float(sansas))), 4)
+    val_pct = round(((sansas * kof) - 1.0) * 100, 1)
+    if "AI Stat Model" in bk_src:
+        bk_src = f"{'+' if val_pct > 0 else ''}{val_pct}% (AI Stat Model)"
+
     return {
         "Data (LT)": dt_lt,
         "Sportas": ("🏀 Krepšinis" if sport == "Basketball" else "⚽ Futbolas"),
@@ -1276,7 +1289,7 @@ def run_cycle(opened):
     ai_st = manage_bankroll(df_all)
 
     # Display filter: all today's matches + any currently LIVE match
-    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague|Champions League|Europa League|Conference League", case=False, na=False))].copy()
+    df = df_all[(df_all["Data (LT)"].str.startswith(today_str) & (df_all["Rezultatas"] != "Baigta")) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague|Champions League|Europa League|Conference League", case=False, na=False))].copy()
     if df.empty:
         df = df_all.copy()
 
