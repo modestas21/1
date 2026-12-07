@@ -710,6 +710,9 @@ table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;
   <button onclick="flt('FUTBOLAS')" style="background:#064e3b;color:#6ee7b7">&#9917; Futbolas</button>
   <button onclick="flt('KREPSINIS')" style="background:#7c2d12;color:#fdba74">&#127936; Krep&#353;inis</button>
   <button onclick="flt('EUROLYGA')" style="background:#581c87;color:#e9d5ff">&#127942; Eurolyga</button>
+  <button onclick="flt('UCL')" style="background:#1d4ed8;color:#dbeafe">&#11088; Champions League</button>
+  <button onclick="flt('UEL')" style="background:#c2410c;color:#ffedd5">&#128992; Europa League</button>
+  <button onclick="flt('UECL')" style="background:#15803d;color:#dcfce7">&#128994; Conference League</button>
   <button onclick="flt('LIVE')">&#128308; LIVE</button>
   <button onclick="flt('GREEN')">&#128994; GREEN</button>
   <button onclick="flt('YELLOW')">&#128993; MEDIUM</button>
@@ -1066,6 +1069,65 @@ def run_cycle(opened):
     ]:
         raw_rows.append(analyze_match(h_e, a_e, "Eurolyga (16 Turas)", "pre", 0, 0, "16 Turas", dt_e, sm_l, o_map, kor_m, sport="Basketball"))
 
+    uefa_fixtures = [
+        ("2026-12-08 19:45", "UEFA Champions League", "Viking", "Feyenoord"),
+        ("2026-12-08 19:45", "UEFA Champions League", "Villarreal", "Sabah FK"),
+        ("2026-12-08 22:00", "UEFA Champions League", "AEK Athens", "Galatasaray"),
+        ("2026-12-08 22:00", "UEFA Champions League", "AS Roma", "Sporting CP"),
+        ("2026-12-08 22:00", "UEFA Champions League", "Aston Villa", "Paris Saint-Germain"),
+        ("2026-12-08 22:00", "UEFA Champions League", "Barcelona", "Manchester City"),
+        ("2026-12-08 22:00", "UEFA Champions League", "Bayern Munchen", "Slavia Praha"),
+        ("2026-12-08 22:00", "UEFA Champions League", "Manchester United", "RB Leipzig"),
+        ("2026-12-08 22:00", "UEFA Champions League", "Napoli", "Club Brugge"),
+        ("2026-12-09 19:45", "UEFA Champions League", "Real Betis", "Como"),
+        ("2026-12-09 19:45", "UEFA Champions League", "Slovan Bratislava", "Shakhtar Donetsk"),
+        ("2026-12-09 22:00", "UEFA Champions League", "Arsenal", "Real Madrid"),
+        ("2026-12-09 22:00", "UEFA Champions League", "Borussia Dortmund", "Inter"),
+        ("2026-12-09 22:00", "UEFA Champions League", "LASK", "Fenerbahce"),
+        ("2026-12-09 22:00", "UEFA Champions League", "Liverpool", "FC Porto"),
+        ("2026-12-09 22:00", "UEFA Champions League", "Lens", "Bodo/Glimt"),
+        ("2026-12-09 22:00", "UEFA Champions League", "PSV Eindhoven", "Atletico Madrid"),
+        ("2026-12-09 22:00", "UEFA Champions League", "VfB Stuttgart", "Lille"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Ararat-Armenia", "NEC Nijmegen"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Anderlecht", "Hoffenheim"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Marseille", "Celta Vigo"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Rennes", "Dinamo Zagreb"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Jagiellonia", "Crystal Palace"),
+        ("2026-12-10 19:45", "UEFA Europa League", "NK Celje", "Olympiacos"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Hapoel Beer-Sheva", "Juventus"),
+        ("2026-12-10 19:45", "UEFA Europa League", "Omonia Nicosia", "Celtic"),
+        ("2026-12-10 19:45", "UEFA Europa League", "AZ Alkmaar", "Sturm Graz"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Real Sociedad", "Torreense"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Lyon", "Union Saint-Gilloise"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Red Bull Salzburg", "Sparta Praha"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Bayer Leverkusen", "Besiktas"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Benfica", "OFI Crete"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Levski Sofia", "Lillestrom"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Lech Poznan", "Ferencvaros"),
+        ("2026-12-10 22:00", "UEFA Europa League", "Bournemouth", "Viktoria Plzen"),
+        ("2026-12-10 22:00", "UEFA Europa League", "AC Milan", "Sunderland"),
+        ("2026-12-10 17:30", "UEFA Conference League", "Kairat Almaty", "Universitatea Craiova"),
+        ("2026-12-10 19:45", "UEFA Conference League", "FC Copenhagen", "Lugano"),
+        ("2026-12-10 19:45", "UEFA Conference League", "Brann", "SC Braga"),
+        ("2026-12-10 19:45", "UEFA Conference League", "Lincoln Red Imps", "Midtjylland"),
+        ("2026-12-10 19:45", "UEFA Conference League", "Iberia 1999", "Crvena Zvezda"),
+        ("2026-12-10 19:45", "UEFA Conference League", "KuPS Kuopio", "CSKA Sofia"),
+        ("2026-12-10 19:45", "UEFA Conference League", "SC Freiburg", "Panathinaikos"),
+        ("2026-12-10 19:45", "UEFA Conference League", "Trabzonspor", "Jablonec"),
+        ("2026-12-10 19:45", "UEFA Conference League", "Getafe", "Inter Escaldes"),
+        ("2026-12-10 19:45", "UEFA Conference League", "Riga FC", "Atalanta"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Brighton", "AS Monaco"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Hearts", "Borac Banja Luka"),
+        ("2026-12-10 22:00", "UEFA Conference League", "FC Thun", "KAA Gent"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Sint-Truidense", "Ajax"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Aarhus GF", "Twente"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Egnatia", "FK Kauno Zalgiris"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Hajduk Split", "Nordsjaelland"),
+        ("2026-12-10 22:00", "UEFA Conference League", "Mjallby AIF", "Pafos FC"),
+    ]
+    for u_dt, u_lg, u_h, u_a in uefa_fixtures:
+        raw_rows.append(analyze_match(u_h, u_a, u_lg, "pre", 0, 0, "UEFA", u_dt, sm_l, o_map, kor_m, sport="Football"))
+
     # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
     dedup = {}
     for r in raw_rows:
@@ -1083,7 +1145,7 @@ def run_cycle(opened):
     ai_st = manage_bankroll(df_all)
 
     # Display filter: all today's matches + any currently LIVE match
-    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague", case=False, na=False))].copy()
+    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague|UEFA Champions League|UEFA Europa League|UEFA Conference League", case=False, na=False))].copy()
     if df.empty:
         df = df_all.copy()
 
