@@ -873,6 +873,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <button onclick="flt('ALL')" style="background:#1e3a8a;color:#fff">Visi</button>
   <button onclick="flt('FUTBOLAS')" style="background:#064e3b;color:#6ee7b7">&#9917; Futbolas</button>
   <button onclick="flt('KREPSINIS')" style="background:#7c2d12;color:#fdba74">&#127936; Krep&#353;inis</button>
+  <button onclick="flt('AZIJA')" style="background:#0f766e;color:#ccfbf1">&#127759; Azija</button>
   <button onclick="flt('EUROLYGA')" style="background:#581c87;color:#e9d5ff">&#127942; Eurolyga</button>
   <button onclick="flt('UCL')" style="background:#1d4ed8;color:#dbeafe">&#11088; Champions League</button>
   <button onclick="flt('UEL')" style="background:#c2410c;color:#ffedd5">&#128992; Europa League</button>
@@ -987,7 +988,7 @@ function apF(){
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
     let sp=tds.length>1?tds[1].innerText:'',riz=tds.length>2?tds[2].innerText:'',lg=tds.length>3?tds[3].innerText:'',res=tds.length>13?tds[13].innerText:'';
-    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg')||lg.toLowerCase().includes('euroleague')))||(tg==='UCL'&&lg.toLowerCase().includes('uefa champions league'))||(tg==='UEL'&&lg.toLowerCase().includes('europa league'))||(tg==='UECL'&&lg.toLowerCase().includes('conference league'))||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
+    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='AZIJA'&&/afc|asia|china|cba|japan|korea|saudi|qatar|uae|india|thai|vietnam|australia|al-|al /i.test(lw))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg')||lg.toLowerCase().includes('euroleague')))||(tg==='UCL'&&lg.toLowerCase().includes('uefa champions league'))||(tg==='UEL'&&lg.toLowerCase().includes('europa league'))||(tg==='UECL'&&lg.toLowerCase().includes('conference league'))||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
     r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
   });
 }
