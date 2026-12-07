@@ -1,0 +1,961 @@
+import os
+import re
+import html
+import json
+import time
+import math
+import shutil
+import subprocess
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+import requests
+import pandas as pd
+
+IS_CLOUD = os.environ.get("GITHUB_ACTIONS") == "true"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = BASE_DIR if IS_CLOUD else (BASE_DIR if os.path.exists(BASE_DIR) else r"C:\Users\Modestas\Desktop\BettingBot")
+
+if IS_CLOUD:
+    SITE_DIR = DATA_DIR
+else:
+    _cand_local = os.path.join(DATA_DIR, "svetaine")
+    _cand_desk = r"C:\Users\Modestas\Desktop\svetaine"
+    if os.path.exists(os.path.join(_cand_local, ".git")):
+        SITE_DIR = _cand_local
+    elif os.path.exists(os.path.join(_cand_desk, ".git")):
+        SITE_DIR = _cand_desk
+    elif os.path.exists(_cand_local):
+        SITE_DIR = _cand_local
+    else:
+        SITE_DIR = _cand_desk
+
+os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(SITE_DIR, exist_ok=True)
+os.makedirs(os.path.join(DATA_DIR, "backup"), exist_ok=True)
+if not IS_CLOUD:
+    try:
+        shutil.copyfile(__file__, os.path.join(DATA_DIR, "backup", "bot_last_good.py"))
+    except Exception:
+        pass
+
+BANKROLL_FILE = os.path.join(DATA_DIR, "bot_bankroll.json")
+HISTORY_FILE = os.path.join(DATA_DIR, "ai_atmintis.csv")
+FD_CACHE_FILE = os.path.join(DATA_DIR, "fd_cache.json")
+LOCAL_HTML = os.path.join(DATA_DIR, "geriausi_statymai.html")
+SITE_HTML = os.path.join(SITE_DIR, "index.html")
+
+SOFA_API = "https://api.sofascore.com/api/v1/sport/football"
+SPORTSMOLE_URL = "https://www.sportsmole.co.uk/football/"
+SCORES365_API = (
+    "https://webws.365scores.com/web/games/allscores/"
+    "?appTypeId=5&langId=1&timezoneName=Europe/Vilnius&userCountryId=128&sports=1&showOdds=true"
+)
+SPORTSDB_API = "https://www.thesportsdb.com/api/v1/json/3/eventsday.php?s=Soccer&d="
+OPENLIGA_API = "https://api.openligadb.de/getmatchdata/bl1"
+FD_BASE_URL = "https://footballdata.io/api/v1"
+FD_API_KEY = "fd_34724fd9f92beb12d984b92190e18c0fe52215897f41e60c"
+ESPN_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard"
+
+SESSION = requests.Session()
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://www.sofascore.com/",
+    "Origin": "https://www.sofascore.com",
+}
+SESSION.headers.update({"User-Agent": HEADERS["User-Agent"]})
+LT_TZ = ZoneInfo("Europe/Vilnius")
+LAST_GIT_PUSH = 0.0
+
+
+def to_lt_dt(raw_dt, fallback_str):
+    if not raw_dt:
+        return fallback_str
+    s = str(raw_dt).strip()
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return s[:16].replace("T", " ") if len(s) >= 16 else fallback_str
+
+
+def norm_team(name):
+    s = re.sub(r"[^a-z0-9\s]", "", str(name).lower())
+    drop = {"fc", "cf", "sc", "ac", "afc", "fk", "sk", "bk", "cd", "ud", "sd", "rc", "as", "ss", "us"}
+    parts = [p for p in s.split() if p not in drop]
+    return " ".join(parts).strip() or s.strip()
+
+
+def load_history_stats():
+    if not os.path.exists(HISTORY_FILE):
+        return {}, "AI Savianalize: Kaupiami nauji duomenys."
+    try:
+        df_m = pd.read_csv(HISTORY_FILE)
+        bg = df_m[df_m["Statusas"].isin(["Laimeta", "Pralaimeta"])]
+        if not bg.empty:
+            v = len(bg)
+            w = len(bg[bg["Statusas"] == "Laimeta"])
+            kor = {}
+            for lg, g in bg.groupby("Lyga"):
+                if len(g) >= 2:
+                    kor[lg] = max(-0.07, min(0.06, ((len(g[g["Statusas"] == "Laimeta"]) / len(g)) - 0.52) * 0.25))
+            return kor, f"AI Savianalize: Patikrinta {v} macu. Tikslumas: {round((w / v) * 100, 1)}% ({w}/{v})"
+    except Exception:
+        pass
+    return {}, "AI Savianalize: Kaupiami nauji duomenys."
+
+
+def fetch_footballdata_io(today_str):
+    now_ts = time.time()
+    if os.path.exists(FD_CACHE_FILE):
+        try:
+            with open(FD_CACHE_FILE, encoding="utf-8") as f:
+                c = json.load(f)
+            if now_ts - float(c.get("ts", 0)) < 600 and c.get("date") == today_str:
+                return c.get("matches", [])
+        except Exception:
+            pass
+    matches = []
+    seen_ids = set()
+    hdr = {"Authorization": f"Bearer {FD_API_KEY}"}
+    for ep in ("/fixtures/live", "/fixtures/today"):
+        try:
+            r = SESSION.get(f"{FD_BASE_URL}{ep}", headers=hdr, timeout=5).json()
+            if r.get("success") and isinstance(r.get("data"), list):
+                for m in r["data"]:
+                    mid = m.get("match_id") or m.get("id")
+                    if mid and mid in seen_ids:
+                        continue
+                    if mid:
+                        seen_ids.add(mid)
+                    matches.append(m)
+        except Exception:
+            pass
+    if matches:
+        try:
+            with open(FD_CACHE_FILE, "w", encoding="utf-8") as f:
+                json.dump({"ts": now_ts, "date": today_str, "matches": matches}, f)
+        except Exception:
+            pass
+    return matches
+
+
+def fetch_all_sources(today_str):
+    sm_list, odds_map, games_365, sdb_list, ol_list, sofa_evs, espn_evs = [], {}, [], [], [], [], []
+    print(" -> 1/5: SportsMole naujienos...")
+    try:
+        html_txt = SESSION.get(SPORTSMOLE_URL, timeout=5).text
+        for t in re.findall(r'title="([^"]{15,140})"', html_txt):
+            tl = t.lower()
+            if any(w in tl for w in ("vs.", "vs ", "injury", "lineup", "prediction", "team news", "preview")):
+                sm_list.append("[SportsMole] " + html.unescape(t.strip()))
+    except Exception:
+        pass
+
+    print(" -> 2/5: 365Scores ir SofaScore koeficientai...")
+    try:
+        r365 = SESSION.get(SCORES365_API, timeout=6).json()
+        games_365 = r365.get("games", []) or []
+        for g in games_365:
+            hc = g.get("homeCompetitor", {}).get("name", "").lower().strip()
+            ac = g.get("awayCompetitor", {}).get("name", "").lower().strip()
+            odds_obj = g.get("odds") or g.get("mainOdds") or {}
+            opts = odds_obj.get("options") or []
+            if not opts and isinstance(odds_obj.get("lines"), list) and odds_obj["lines"]:
+                opts = odds_obj["lines"][0].get("options", [])
+            if hc and ac and len(opts) >= 3:
+                try:
+                    o1 = float(opts[0].get("rate", 0))
+                    ox = float(opts[1].get("rate", 0))
+                    o2 = float(opts[2].get("rate", 0))
+                    if o1 > 1.01 and o2 > 1.01:
+                        odds_map.setdefault(f"{hc}__{ac}", []).append((o1, ox, o2, "365Scores"))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    for u_odds in (f"{SOFA_API}/odds/1/featured/{today_str}", f"https://api.sofascore.com/api/v1/odds/1/featured/{today_str}"):
+        try:
+            r = SESSION.get(u_odds, headers=HEADERS, timeout=4).json()
+            ev_map = {str(e.get("id")): e for e in (r.get("events") or [])}
+            for eid_s, mdata in (r.get("featured") or {}).items():
+                ev = ev_map.get(str(eid_s), {})
+                hc = ev.get("homeTeam", {}).get("name", "").lower().strip()
+                ac = ev.get("awayTeam", {}).get("name", "").lower().strip()
+                ch = mdata.get("default", {}).get("choices", []) if isinstance(mdata.get("default"), dict) else []
+                if hc and ac and len(ch) >= 3:
+                    def fd(fr):
+                        a, b = map(float, str(fr).split("/"))
+                        return round(1.0 + (a / b), 2)
+                    o1 = fd(ch[0].get("fractionalValue", "1/1"))
+                    ox = fd(ch[1].get("fractionalValue", "2/1"))
+                    o2 = fd(ch[2].get("fractionalValue", "2/1"))
+                    if o1 > 1.01 and o2 > 1.01:
+                        odds_map.setdefault(f"{hc}__{ac}", []).append((o1, ox, o2, "Bet365/SofaScore"))
+            if ev_map:
+                break
+        except Exception:
+            pass
+
+    for u_ev in (f"{SOFA_API}/events/live", f"{SOFA_API}/scheduled-events/{today_str}"):
+        try:
+            evs = SESSION.get(u_ev, headers=HEADERS, timeout=4).json().get("events") or []
+            sofa_evs.extend(evs)
+        except Exception:
+            pass
+
+    print(" -> 3/5: TheSportsDB ir OpenLigaDB...")
+    try:
+        rs = SESSION.get(SPORTSDB_API + today_str, timeout=5).json()
+        sdb_list = [e for e in (rs.get("events") or []) if e.get("strHomeTeam") and e.get("strAwayTeam")]
+    except Exception:
+        pass
+    try:
+        rol = SESSION.get(OPENLIGA_API, timeout=4).json()
+        if isinstance(rol, list):
+            ol_list = rol
+    except Exception:
+        pass
+
+    print(" -> 4/5: ESPN Scoreboard & koeficientai...")
+    try:
+        espn_date = today_str.replace("-", "")
+        re_data = SESSION.get(f"{ESPN_API}?dates={espn_date}&limit=300", timeout=5).json()
+        espn_evs = re_data.get("events", []) or []
+        for ev in espn_evs:
+            comp = (ev.get("competitions") or [{}])[0]
+            tms = comp.get("competitors", [])
+            if len(tms) < 2:
+                continue
+            hm = next((t for t in tms if t.get("homeAway") == "home"), tms[0])
+            aw = next((t for t in tms if t.get("homeAway") == "away"), tms[1])
+            hn = hm.get("team", {}).get("displayName", "").lower().strip()
+            an = aw.get("team", {}).get("displayName", "").lower().strip()
+            odds_arr = comp.get("odds") or []
+            if hn and an and odds_arr:
+                ml = odds_arr[0].get("moneyline") or {}
+                try:
+                    def us_to_dec(val):
+                        v = float(str(val).replace("+", ""))
+                        return round(1 + v / 100, 2) if v > 0 else round(1 + 100 / abs(v), 2)
+                    h_ml = ml.get("home", {}).get("close", {}).get("odds") or ml.get("home", {}).get("open", {}).get("odds")
+                    d_ml = ml.get("draw", {}).get("close", {}).get("odds") or ml.get("draw", {}).get("open", {}).get("odds")
+                    a_ml = ml.get("away", {}).get("close", {}).get("odds") or ml.get("away", {}).get("open", {}).get("odds")
+                    if h_ml and a_ml:
+                        o1 = us_to_dec(h_ml)
+                        ox = us_to_dec(d_ml) if d_ml else 3.30
+                        o2 = us_to_dec(a_ml)
+                        if o1 > 1.01 and o2 > 1.01:
+                            odds_map.setdefault(f"{hn}__{an}", []).append((o1, ox, o2, "ESPN/DraftKings"))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    print(" -> 5/5: Analizuojami macai...")
+    return list(dict.fromkeys(sm_list)), odds_map, games_365, sdb_list, ol_list, sofa_evs, espn_evs
+
+
+def get_best_odds(home, away, omap):
+    hk, ak = home.lower().strip(), away.lower().strip()
+    pas = list(omap.get(f"{hk}__{ak}", []))
+    if not pas:
+        nh, na = norm_team(home), norm_team(away)
+        hr = nh.split()[-1] if nh and len(nh.split()[-1]) > 3 else nh
+        ar = na.split()[-1] if na and len(na.split()[-1]) > 3 else na
+        if hr and ar:
+            for k, v in omap.items():
+                if hr in k and ar in k:
+                    pas.extend(v)
+                    break
+    if not pas:
+        return 0.0, 0.0, 0.0, "AI Stat Model"
+    b1 = max(pas, key=lambda x: x[0])
+    bx = max(pas, key=lambda x: x[1])
+    b2 = max(pas, key=lambda x: x[2])
+    return b1[0], bx[1], b2[2], " vs ".join(list(dict.fromkeys([x[3] for x in pas])))
+
+
+def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, omap, kor_map):
+    o1, ox, o2, bk_src = get_best_odds(home, away, omap)
+    if o1 > 1.01 and o2 > 1.01:
+        ih, idr, ia = 1.0 / o1, 1.0 / max(1.5, ox), 1.0 / o2
+        it = ih + idr + ia
+        p_home, p_draw, p_away = ih / it, idr / it, ia / it
+        xg_h = round(max(0.55, min(2.9, 1.48 * (p_home / max(0.15, p_away)) ** 0.38)), 2)
+        xg_a = round(max(0.45, min(2.6, 1.18 * (p_away / max(0.15, p_home)) ** 0.38)), 2)
+    else:
+        h_seed = sum(ord(c) for c in home) % 35
+        a_seed = sum(ord(c) for c in away) % 35
+        xg_h = round(0.95 + (h_seed / 22.0), 2)
+        xg_a = round(0.85 + (a_seed / 22.0), 2)
+        diff = (xg_h - xg_a) * 0.22
+        p_home = max(0.20, min(0.68, 0.40 + diff))
+        p_away = max(0.18, min(0.65, 0.34 - diff))
+        p_draw = max(0.18, 1.0 - p_home - p_away)
+
+    kof_h = o1 if o1 > 1.01 else round(0.94 / p_home, 2)
+    kof_d = ox if ox > 1.01 else round(0.94 / p_draw, 2)
+    kof_a = o2 if o2 > 1.01 else round(0.94 / p_away, 2)
+
+    p_u25 = sum(
+        ((math.exp(-xg_h) * (xg_h ** h)) / math.factorial(h))
+        * ((math.exp(-xg_a) * (xg_a ** a)) / math.factorial(a))
+        for h in range(6) for a in range(6) if h + a <= 2
+    )
+    ou_pct = round(max(12.0, min(88.0, (1.0 - p_u25) * 100)), 1)
+    ou_txt = f"OVER 2.5 ({ou_pct}%)" if ou_pct >= 50.0 else f"UNDER 2.5 ({round(100 - ou_pct, 1)}%)"
+    btts_pct = round((1.0 - math.exp(-xg_h)) * (1.0 - math.exp(-xg_a)) * 100, 1)
+    btts_txt = f"TAIP ({btts_pct}%)" if btts_pct >= 50.0 else f"NE ({round(100 - btts_pct, 1)}%)"
+
+    kand = [
+        ("1", f"1 - {home}", p_home, kof_h),
+        ("X", "X - Lygiosios", p_draw, kof_d),
+        ("2", f"2 - {away}", p_away, kof_a),
+    ]
+    kodas, pav, sansas, kof = max(kand, key=lambda x: x[2])
+    sansas = max(0.18, min(0.92, sansas + kor_map.get(league, 0.0)))
+
+    if 0.42 <= sansas < 0.54 and kodas in ("1", "2"):
+        dc = min(0.88, sansas + p_draw)
+        if dc >= 0.68:
+            pav = f"1X - {home} arba Lyg. (Saugus)" if kodas == "1" else f"X2 - {away} arba Lyg. (Saugus)"
+            sansas = dc
+            kof = round(1.0 / ((1.0 / kof) + (1.0 / kof_d)), 2)
+
+    best_ou_p = (ou_pct if ou_pct >= 50.0 else (100.0 - ou_pct)) / 100.0
+    if best_ou_p >= 0.63 and best_ou_p > sansas:
+        pav = ou_txt
+        sansas = best_ou_p
+        kof = round(0.94 / sansas, 2)
+    elif (btts_pct / 100.0) >= 0.65 and (btts_pct / 100.0) > sansas:
+        pav = f"BTTS: {btts_txt}"
+        sansas = btts_pct / 100.0
+        kof = round(0.94 / sansas, 2)
+    elif ((100.0 - btts_pct) / 100.0) >= 0.68 and ((100.0 - btts_pct) / 100.0) > sansas:
+        pav = f"BTTS: {btts_txt}"
+        sansas = (100.0 - btts_pct) / 100.0
+        kof = round(0.94 / sansas, 2)
+
+    val_pct = round(((sansas * kof) - 1.0) * 100, 1)
+    pas_txt = f"+{val_pct}% ({bk_src})" if val_pct > 2.0 else f"{val_pct:+.1f}% ({bk_src})"
+    rizika = "GREEN (Easy)" if (sansas >= 0.54 and kof <= 1.95) else ("YELLOW (Mid)" if sansas >= 0.41 else "RED (Risky)")
+
+    nr = home.split()[-1].lower() if len(home.split()[-1]) > 3 else home.lower()
+    sr = away.split()[-1].lower() if len(away.split()[-1]) > 3 else away.lower()
+    sm_info = next((t[:80] for t in sm_list if nr in t.lower() or sr in t.lower()), "-")
+
+    if status == "post":
+        tk = "1" if hs > as_ else ("2" if as_ > hs else "X")
+        if "OVER 2.5" in pav:
+            won = (hs + as_) >= 3
+        elif "UNDER 2.5" in pav:
+            won = (hs + as_) <= 2
+        elif "BTTS: TAIP" in pav:
+            won = (hs > 0 and as_ > 0)
+        elif "BTTS: NE" in pav:
+            won = (hs == 0 or as_ == 0)
+        else:
+            won = (kodas == tk) or ("1X" in pav and tk in ("1", "X")) or ("X2" in pav and tk in ("2", "X"))
+        rez_txt = f"{hs}:{as_} ({'\u2705' if won else '\u274c'})"
+    elif status == "in":
+        rez_txt = f"\U0001F534 LIVE ({clock}) [{hs}:{as_}]"
+        if hs > as_:
+            sansas = min(0.92, max(sansas, 0.72 if hs - as_ >= 2 else 0.62))
+            kof = round(max(1.08, 0.94 / sansas), 2)
+            pav = f"1 - {home} (LIVE {hs}:{as_})"
+        elif as_ > hs:
+            sansas = min(0.92, max(sansas, 0.72 if as_ - hs >= 2 else 0.62))
+            kof = round(max(1.08, 0.94 / sansas), 2)
+            pav = f"2 - {away} (LIVE {hs}:{as_})"
+    else:
+        rez_txt = "Dar neivyko"
+
+    return {
+        "Data (LT)": dt_lt,
+        "Rizika": rizika,
+        "Lyga": league or "World Football",
+        "Rungtynes": (f"\U0001F534 LIVE | {home} vs {away}" if status == "in" else f"{home} vs {away}"),
+        "Statymas": pav,
+        "Koeficientas": f"{kof:.2f}",
+        "Geriausia Pasiula": pas_txt,
+        "Tikimybe_%": f"{sansas * 100:.1f}",
+        "BTTS": btts_txt,
+        "Over/Under 2.5": ou_txt,
+        "xG (Ivarciai)": f"{xg_h} : {xg_a}",
+        "Naujienos": sm_info,
+        "Rezultatas": rez_txt,
+        "_has_odds": o1 > 1.01 and o2 > 1.01,
+        "_status": status,
+        "_home": home,
+        "_away": away,
+    }
+
+
+def evaluate_bet_win(pk, hg, ag):
+    if "OVER 2.5" in pk:
+        return (hg + ag) >= 3
+    if "UNDER 2.5" in pk:
+        return (hg + ag) <= 2
+    if "BTTS: TAIP" in pk:
+        return hg > 0 and ag > 0
+    if "BTTS: NE" in pk:
+        return hg == 0 or ag == 0
+    if "1X" in pk:
+        return hg >= ag
+    if "X2" in pk:
+        return ag >= hg
+    if "X -" in pk:
+        return hg == ag
+    if "1 -" in pk:
+        return hg > ag
+    if "2 -" in pk:
+        return ag > hg
+    return None
+
+
+def manage_bankroll(df_all):
+    st = {"bankroll": 1000.0, "bets": []}
+    if os.path.exists(BANKROLL_FILE):
+        try:
+            with open(BANKROLL_FILE, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            pass
+
+    rmap = {str(r["Rungtynes"]).split("|")[-1].strip(): str(r["Rezultatas"]) for _, r in df_all.iterrows()}
+    for b in st["bets"]:
+        bm_clean = str(b.get("m", "")).split("|")[-1].strip()
+        if b.get("st") == "Laukiama" and bm_clean in rmap:
+            b["m"] = bm_clean
+            res = rmap[bm_clean]
+            pk = str(b.get("p", ""))
+            if ":" in res and ("\u2705" in res or "\u274c" in res):
+                try:
+                    hg, ag = map(int, res.split("(")[0].strip().split(":"))
+                    won = evaluate_bet_win(pk, hg, ag)
+                    if won is None:
+                        won = "\u2705" in res
+                    if won:
+                        b["st"] = "Laimeta"
+                        b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
+                        st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
+                    else:
+                        b["st"] = "Pralaimeta"
+                        b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
+                except Exception:
+                    pass
+            elif "LIVE" in res:
+                b["rt"] = res
+
+    akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
+    jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
+    if len(akt) < 6 and float(st["bankroll"]) >= 12.0:
+        saug, rsk = [], []
+        for _, r in df_all.iterrows():
+            rz = str(r["Rezultatas"])
+            ilv = "LIVE" in rz
+            if rz != "Dar neivyko" and not ilv:
+                continue
+            mn = str(r["Rungtynes"]).split("|")[-1].strip()
+            if mn in jau:
+                continue
+            pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
+            if pm >= 62.0 or ilv:
+                saug.append((pm + (5 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, False))
+            if km >= 2.05 and pm >= 38.0:
+                rsk.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, True))
+
+        saug.sort(key=lambda x: x[0], reverse=True)
+        rsk.sort(key=lambda x: x[0], reverse=True)
+        for _, mn, pn, kv, dv, lvf, rkf in (saug[:4] + rsk[:2]):
+            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 6 or mn in jau or float(st["bankroll"]) < 12.0:
+                continue
+            sm = round(min(float(st["bankroll"]), 14.0 if rkf else 32.0), 0)
+            st["bankroll"] = round(float(st["bankroll"]) - sm, 2)
+            tg = "\U0001F525 AI RIZIKA" if rkf else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI")
+            st["bets"].insert(0, {
+                "id": f"ai_{int(time.time())}_{len(st['bets'])}",
+                "d": dv,
+                "m": mn,
+                "p": f"{tg}: {pn}",
+                "o": kv,
+                "s": sm,
+                "w": round(sm * kv, 2),
+                "st": "Laukiama",
+                "rt": f"{tg} pastate..."
+            })
+            jau.add(mn)
+
+    with open(BANKROLL_FILE, "w", encoding="utf-8") as f:
+        json.dump(st, f, ensure_ascii=False, indent=2)
+    return st
+
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="lt"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Betting Bot &mdash; Live</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0 auto;max-width:1440px;padding:12px 16px;background:#070a10;color:#cbd5e1;font-size:13px;line-height:1.4}
+.card{background:#0d121c;border:1px solid #1a2234;border-radius:10px;padding:11px 16px;margin-bottom:10px}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-weight:600;border-radius:7px;border:1px solid #263147;padding:6px 11px;cursor:pointer;background:#141c2b;color:#cbd5e1;font-size:12px}button:hover{background:#1e293b;color:#fff}
+input,select{border-radius:6px;border:1px solid #263147;background:#080c14;color:#e2e8f0;padding:5px 8px;font-size:12px}
+@keyframes rPulse{0%,100%{background-color:#1c0d12}50%{background-color:#2b121a}}.risky-glow,table.mt td[style*='#241015']{animation:rPulse 2.5s infinite ease-in-out!important;color:#fca5a5!important}
+table.mt{width:100%;background:#0d121c!important;color:#cbd5e1!important;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #1a2234;font-size:11.5px}
+table.mt th{background:#090d14!important;color:#38bdf8!important;padding:9px 6px!important;text-align:left;font-size:11px;text-transform:uppercase;border-bottom:1px solid #1a2234!important}
+table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
+@media(max-width:768px){table.mt{display:block;overflow-x:auto;white-space:nowrap}}
+</style></head><body>
+<div class="card flex">
+  <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
+  <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
+  <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (15s)</span>
+  <button id="adminBtn" onclick="toggleAdmin()" style="margin-left:auto;background:#b45309">&#128274; Admin (Statyti)</button>
+</div>
+<div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <b>&#129534; AI IR ADMIN STATYMAI <span style="margin-left:8px;font-size:11px;background:#064e3b;color:#4ade80;padding:3px 8px;border-radius:12px;border:1px solid #059669">&#128994; GYVAI STATO BOTAS</span></b>
+    <button onclick="clearFin()" style="background:#1e293b">I&#353;valyti baigtus</button>
+  </div>
+  <table style="width:100%;margin-top:6px;font-size:12px;border-collapse:collapse"><tbody id="myBetsBody"></tbody></table>
+</div>
+<div class="card flex">
+  <button onclick="flt('ALL')">Visi</button>
+  <button onclick="flt('LIVE')">&#128308; LIVE</button>
+  <button onclick="flt('GREEN')">&#128994; GREEN</button>
+  <button onclick="flt('YELLOW')">&#128993; MEDIUM</button>
+  <button onclick="flt('RED')">&#128308; RISKY</button>
+  <select id="fS" onchange="apF()"><option value="">Visos &#353;alys</option>__OPT_SALYS__</select>
+  <select id="fL" onchange="apF()"><option value="">Visos lygos</option>__OPT_LYGOS__</select>
+  <input id="sB" onkeyup="apF()" placeholder="Ie&#353;koti...">
+  <button id="histBtn" onclick="togH()" style="background:#6d28d9">&#128220; Istorija (__HIST_CNT__)</button>
+</div>
+<div id="hBox" class="card" style="display:none;border:2px solid #8b5cf6">
+  __HIST_SUM__
+  <table style="width:100%;font-size:12px;border-collapse:collapse"><tbody id="histBody">__HIST_ROWS__</tbody></table>
+</div>
+<div class="card" style="padding:0;overflow:hidden;border:1px solid #1e293b">
+  <div onclick="togMain()" style="cursor:pointer;background:#0f172a;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b">
+    <span id="mainHdr" style="font-weight:700;color:#38bdf8;font-size:13px">&#128202; VISI DIENOS MA&#268;AI (__COUNT__) &mdash; <span style="font-weight:400;color:#94a3b8;font-size:11.5px">__AI_STATUS__ | __UPDATED__</span></span>
+    <span id="togMainIcon" style="background:#1e293b;color:#e2e8f0;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600">&#9660; Suskleisti</span>
+  </div>
+  <div id="mainTblWrap" style="padding:8px">__MAIN_TABLE__</div>
+</div>
+<script id="aiData" type="application/json">__AI_JSON__</script>
+<script>
+const PIN='9999',KM='b_m_v5';
+let AI=JSON.parse(document.getElementById('aiData').textContent),tg='ALL',matchCnt=__COUNT__;
+function isA(){return localStorage.getItem('adm')==='1'}
+function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
+function apA(){let a=isA();document.getElementById('adminBtn').innerText=a?'\U0001F513 Admin Aktyvus':'\U0001F512 Admin (Statyti)';document.querySelectorAll('table.mt tr').forEach(r=>{if(r.children.length)r.lastElementChild.style.display=a?'':'none'})}
+function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
+function togH(){let e=document.getElementById('hBox');e.style.display=e.style.display==='none'?'block':'none'}
+function togMain(){let e=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(e.style.display==='none'){e.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}else{e.style.display='none';if(ic)ic.innerHTML='&#9654; I&#353;skleisti ('+matchCnt+')';}}
+function placeBetBtn(btn){placeBet(btn.dataset.m,btn.dataset.p,parseFloat(btn.dataset.o),btn.dataset.d,btn.dataset.i)}
+function placeBet(m,p,o,d,i){
+  if(!isA())return;
+  let inp=document.getElementById(i),s=parseFloat(inp?inp.value:0);
+  if(!s||s<=0)return;
+  let l=JSON.parse(localStorage.getItem(KM)||'[]');
+  l.unshift({id:'m_'+Date.now(),d:d,m:String(m).split('|').pop().trim(),p:p,o:o,s:s,w:+(s*o).toFixed(2),st:'Laukiama',rt:'Laukiama...'});
+  localStorage.setItem(KM,JSON.stringify(l));
+  if(inp)inp.value='';
+  rM();
+}
+function settleLocalBets(){
+  let l=JSON.parse(localStorage.getItem(KM)||'[]'),chg=false,rmap={};
+  document.querySelectorAll('table.mt tbody tr').forEach(r=>{
+    let tds=r.querySelectorAll('td');
+    if(tds.length>=13){
+      let mn=tds[3].innerText.split('|').pop().trim(),res=tds[12].innerText.trim();
+      rmap[mn]=res;
+    }
+  });
+  l.forEach(x=>{
+    if(x.st==='Laukiama'&&rmap[x.m]){
+      let res=rmap[x.m];
+      if(res.includes('LIVE')){x.rt=res;chg=true;}
+      else if(res.includes(':')&&(res.includes('\u2705')||res.includes('\u274c'))){
+        let pts=res.split('(')[0].trim().split(':'),hg=parseInt(pts[0],10),ag=parseInt(pts[1],10),pk=String(x.p),won=false;
+        if(pk.includes('OVER 2.5'))won=(hg+ag)>=3;
+        else if(pk.includes('UNDER 2.5'))won=(hg+ag)<=2;
+        else if(pk.includes('BTTS: TAIP'))won=(hg>0&&ag>0);
+        else if(pk.includes('BTTS: NE'))won=(hg===0||ag===0);
+        else if(pk.includes('1X'))won=hg>=ag;
+        else if(pk.includes('X2'))won=ag>=hg;
+        else if(pk.includes('X -'))won=hg===ag;
+        else if(pk.includes('1 -'))won=hg>ag;
+        else if(pk.includes('2 -'))won=ag>hg;
+        x.st=won?'Laimeta':'Pralaimeta';
+        x.rt=won?(hg+':'+ag+' (\u2705 +'+Number(x.w).toFixed(2)+' \u20ac)'):(hg+':'+ag+' (\u274c -'+Number(x.s).toFixed(2)+' \u20ac)');
+        chg=true;
+      }
+    }
+  });
+  if(chg)localStorage.setItem(KM,JSON.stringify(l));
+  return l;
+}
+function rM(){
+  let l=settleLocalBets(),hid=JSON.parse(localStorage.getItem('hid_ai')||'[]'),a=[...AI.bets.filter(b=>!hid.includes(b.id)),...l];
+  let ip=a.filter(x=>x.st==='Laukiama').reduce((s,x)=>s+Number(x.s),0);
+  let lDelta=l.reduce((d,x)=>x.st==='Laukiama'?d-Number(x.s):(x.st==='Laimeta'?d+(Number(x.w)-Number(x.s)):d-Number(x.s)),0);
+  let bk=+(Number(AI.bankroll)+lDelta).toFixed(2);
+  document.getElementById('bankVal').innerText=bk.toFixed(2)+' \u20ac';
+  document.getElementById('inPlayVal').innerText=ip.toFixed(2)+' \u20ac';
+  let bx=document.getElementById('myBetsBox'),bd=document.getElementById('myBetsBody');
+  if(!a.length){bx.style.display='none';return;}
+  bx.style.display='block';bd.innerHTML='';
+  a.forEach(x=>{
+    let tr=document.createElement('tr');
+    if(String(x.p).includes('RIZIKA')&&x.st==='Laukiama')tr.className='risky-glow';
+    [x.d,x.m,x.p,'@'+x.o,Number(x.s).toFixed(2)+' \u20ac',Number(x.w).toFixed(2)+' \u20ac',x.rt].forEach(v=>{
+      let td=document.createElement('td');td.style.padding='5px';td.textContent=v;tr.appendChild(td);
+    });
+    bd.appendChild(tr);
+  });
+  let totS=a.reduce((s,x)=>s+Number(x.s||0),0),totW=a.reduce((s,x)=>s+Number(x.w||0),0),wonW=a.filter(x=>x.st==='Laimeta').reduce((s,x)=>s+Number(x.w||0),0);
+  let ftr=document.createElement('tr');ftr.style.background='#0f172a';ftr.style.fontWeight='bold';
+  ftr.innerHTML='<td colspan="4" style="text-align:right;color:#94a3b8;padding:7px;">I\u0160 VISO PASTATYTA:</td><td style="color:#38bdf8;padding:7px;">'+totS.toFixed(2)+' \u20ac</td><td style="color:#4ade80;padding:7px;">'+totW.toFixed(2)+' \u20ac</td><td style="color:#e2e8f0;padding:7px;">I\u0161mok\u0117ta: '+wonW.toFixed(2)+' \u20ac</td>';
+  bd.appendChild(ftr);
+}
+function flt(t){tg=t;apF()}
+function apF(){
+  let s=document.getElementById('fS').value.toLowerCase(),l=document.getElementById('fL').value.toLowerCase(),q=document.getElementById('sB').value.toLowerCase();
+  document.querySelectorAll('table.mt tbody tr').forEach(r=>{
+    let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
+    let riz=tds.length>1?tds[1].innerText:'',res=tds.length>12?tds[12].innerText:'';
+    let okTag=(tg==='ALL')||(tg==='LIVE'&&(t.includes('\U0001F534 LIVE')||res.includes('LIVE')))||(tg!=='LIVE'&&riz.startsWith(tg));
+    r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
+  });
+}
+setInterval(()=>{
+  document.querySelectorAll('#myBetsBody td, table.mt td').forEach(td=>{
+    if(td.innerText.includes('\U0001F534 LIVE (')){
+      td.innerHTML=td.innerHTML.replace(/LIVE [(]([0-9]+)'[)]/,(m,min)=>{
+        let n=parseInt(min,10);
+        if(n<45||(n>=46&&n<90)||(n>=91&&n<120))n++;
+        return "\U0001F534 LIVE ("+n+"')";
+      });
+    }
+  });
+},60000);
+let secLeft=15;
+setInterval(()=>{
+  let d=new Date(),hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0'),ss=String(d.getSeconds()).padStart(2,'0');
+  secLeft--;
+  if(secLeft<=0){secLeft=15;silentRefresh();}
+  let cl=document.getElementById('liveClock');
+  if(cl)cl.innerHTML='&#128994; LIVE &#8226; '+hh+':'+mm+':'+ss+' ('+secLeft+'s)';
+},1000);
+function silentRefresh(){
+  if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+  fetch(location.href.split('?')[0]+'?t='+Date.now()).then(r=>r.text()).then(htmlTxt=>{
+    let doc=new DOMParser().parseFromString(htmlTxt,'text/html');
+    let newTbl=doc.querySelector('table.mt'),oldTbl=document.querySelector('table.mt');
+    if(newTbl&&oldTbl){oldTbl.innerHTML=newTbl.innerHTML;}
+    let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
+    if(nh&&oh)oh.innerHTML=nh.innerHTML;
+    let nb=doc.getElementById('histBtn'),ob=document.getElementById('histBtn');
+    if(nb&&ob)ob.innerHTML=nb.innerHTML;
+    let nm=doc.getElementById('mainHdr'),om=document.getElementById('mainHdr');
+    if(nm&&om)om.innerHTML=nm.innerHTML;
+    let ad=doc.getElementById('aiData');
+    if(ad){try{AI=JSON.parse(ad.textContent);rM();}catch(e){}}
+    apA();apF();
+  }).catch(()=>{location.reload();});
+}
+rM();apA();
+</script></body></html>"""
+
+
+def run_cycle(opened):
+    global LAST_GIT_PUSH
+    today_str = datetime.now(LT_TZ).strftime("%Y-%m-%d")
+    kor_m, ai_txt = load_history_stats()
+    sm_l, o_map, games_365, sdb_l, ol_l, sofa_evs, espn_evs = fetch_all_sources(today_str)
+
+    raw_rows, seen = [], set()
+
+    for g in games_365:
+        gid = f"g365_{g.get('id')}"
+        if gid in seen:
+            continue
+        seen.add(gid)
+        hc = g.get("homeCompetitor", {}).get("name", "")
+        ac = g.get("awayCompetitor", {}).get("name", "")
+        if not hc or not ac:
+            continue
+        st_g = g.get("statusGroup", 2)
+        st = "in" if st_g == 3 else ("post" if st_g == 4 else "pre")
+        hs = max(0, int(g.get("homeCompetitor", {}).get("score", 0) or 0))
+        as_ = max(0, int(g.get("awayCompetitor", {}).get("score", 0) or 0))
+        gt_str = to_lt_dt(g.get("startTime"), today_str + " 19:00")
+        raw_rows.append(analyze_match(hc, ac, g.get("competitionDisplayName", "World Football"), st, hs, as_, str(g.get("gameTimeDisplay", "LIVE")), gt_str, sm_l, o_map, kor_m))
+
+    for ev in sofa_evs:
+        try:
+            eid = f"sofa_{ev.get('id')}"
+            if eid in seen:
+                continue
+            seen.add(eid)
+            stt = ev.get("status", {}).get("type", "")
+            if stt not in ("notstarted", "inprogress", "finished"):
+                continue
+            st = "in" if stt == "inprogress" else ("post" if stt == "finished" else "pre")
+            tr = ev.get("tournament", {})
+            lp = f"{tr.get('category', {}).get('name', '')} {tr.get('name', '')}".strip()
+            ts = ev.get("startTimestamp", 0)
+            mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
+            raw_rows.append(analyze_match(
+                ev["homeTeam"]["name"], ev["awayTeam"]["name"], lp, st,
+                int(ev.get("homeScore", {}).get("current", 0) or 0),
+                int(ev.get("awayScore", {}).get("current", 0) or 0),
+                str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m
+            ))
+        except Exception:
+            pass
+
+    for fdm in fetch_footballdata_io(today_str):
+        try:
+            fid = f"fdio_{fdm.get('match_id', fdm.get('id', ''))}"
+            if not fid or fid in seen:
+                continue
+            seen.add(fid)
+            hn = fdm.get("home_team", {}).get("team_name") or fdm.get("home_team", {}).get("name", "")
+            an = fdm.get("away_team", {}).get("team_name") or fdm.get("away_team", {}).get("name", "")
+            if not hn or not an:
+                continue
+            sr = str(fdm.get("status", "")).lower()
+            st = "post" if sr in ("complete", "finished", "ft", "aet", "pen") else ("in" if sr in ("live", "in_play", "inplay", "ht", "1h", "2h") else "pre")
+            sc = fdm.get("score") or {}
+            lg = fdm.get("league", {}).get("league_name") or fdm.get("league", {}).get("name") or "Footballdata.io"
+            dt_val = fdm.get("date") or fdm.get("starting_at") or fdm.get("kickoff")
+            raw_rows.append(analyze_match(hn, an, lg, st, int(sc.get("home", 0) or 0), int(sc.get("away", 0) or 0), str(fdm.get("minute") or "LIVE"), to_lt_dt(dt_val, today_str + " 19:00"), sm_l, o_map, kor_m))
+        except Exception:
+            pass
+
+    for ev in espn_evs:
+        try:
+            eid = f"espn_{ev.get('id')}"
+            if eid in seen:
+                continue
+            seen.add(eid)
+            comp = (ev.get("competitions") or [{}])[0]
+            tms = comp.get("competitors", [])
+            if len(tms) < 2:
+                continue
+            hm = next((t for t in tms if t.get("homeAway") == "home"), tms[0])
+            aw = next((t for t in tms if t.get("homeAway") == "away"), tms[1])
+            stt = ev.get("status", {}).get("type", {}).get("state", "pre")
+            clk = ev.get("status", {}).get("displayClock", "LIVE")
+            lg_name = ev.get("season", {}).get("slug", "").replace("-", " ").title() or comp.get("type", {}).get("text", "Football")
+            mdt = to_lt_dt(ev.get("date"), today_str + " 20:00")
+            raw_rows.append(analyze_match(
+                hm["team"]["displayName"], aw["team"]["displayName"], lg_name, stt,
+                int(hm.get("score", 0) or 0), int(aw.get("score", 0) or 0), clk, mdt, sm_l, o_map, kor_m
+            ))
+        except Exception:
+            pass
+
+    for ev in sdb_l:
+        try:
+            did = f"sdb_{ev.get('idEvent')}"
+            if did in seen:
+                continue
+            seen.add(did)
+            hs, as_ = ev.get("intHomeScore"), ev.get("intAwayScore")
+            st = "post" if (hs not in (None, "") and as_ not in (None, "")) else "pre"
+            dt_raw = ev.get("strTimestamp") or f"{ev.get('dateEvent', today_str)}T{str(ev.get('strTime', '19:00:00'))[:8]}Z"
+            raw_rows.append(analyze_match(
+                ev["strHomeTeam"], ev["strAwayTeam"],
+                f"{ev.get('strCountry', '')} {ev.get('strLeague', '')}".strip(),
+                st, int(hs or 0), int(as_ or 0), "FT", to_lt_dt(dt_raw, today_str + " 19:00"), sm_l, o_map, kor_m
+            ))
+        except Exception:
+            pass
+
+    for m in ol_l:
+        try:
+            oid = f"ol_{m.get('matchID')}"
+            if oid in seen:
+                continue
+            seen.add(oid)
+            t1 = m.get("team1", {}).get("teamName", "")
+            t2 = m.get("team2", {}).get("teamName", "")
+            if not t1 or not t2:
+                continue
+            mdt = to_lt_dt(m.get("matchDateTimeUTC") or m.get("matchDateTime"), "")
+            if not mdt.startswith(today_str):
+                continue
+            fin = bool(m.get("matchIsFinished"))
+            res_list = m.get("matchResults") or []
+            hs, as_ = 0, 0
+            if res_list:
+                last_res = res_list[-1]
+                hs = int(last_res.get("pointsTeam1", 0) or 0)
+                as_ = int(last_res.get("pointsTeam2", 0) or 0)
+            st = "post" if fin else ("in" if res_list else "pre")
+            raw_rows.append(analyze_match(t1, t2, m.get("leagueName", "Germany Bundesliga"), st, hs, as_, "LIVE", mdt, sm_l, o_map, kor_m))
+        except Exception:
+            pass
+
+    # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
+    dedup = {}
+    for r in raw_rows:
+        key = (r["Data (LT)"][:10], norm_team(r["_home"]), norm_team(r["_away"]))
+        prio = (2 if r["_status"] == "in" else (1 if r["_status"] == "post" else 0), 1 if r["_has_odds"] else 0)
+        if key not in dedup or prio > dedup[key][0]:
+            dedup[key] = (prio, r)
+
+    rows = [v[1] for v in dedup.values()]
+    print(f" -> Rasta is viso: {len(rows)} unikaliu macu!")
+    if not rows:
+        return opened
+
+    df_all = pd.DataFrame(rows)
+    ai_st = manage_bankroll(df_all)
+
+    # Display filter: all today's matches + any currently LIVE match
+    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in")].copy()
+    if df.empty:
+        df = df_all.copy()
+
+    df["_ord"] = df["_status"].map({"in": 0, "pre": 1, "post": 2}).fillna(1)
+    df["_prob"] = pd.to_numeric(df["Tikimybe_%"], errors="coerce").fillna(0.0)
+    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away"]).reset_index(drop=True)
+    df.index += 1
+
+    df["Mano Statymas"] = [
+        (
+            f"<div style='display:flex;gap:3px'>"
+            f"<input id='i_{idx}' type='number' min='1' step='any' placeholder='\u20ac' style='width:50px'>"
+            f"<button style='background:#2563eb' data-m='{html.escape(str(r['Rungtynes']), quote=True)}' "
+            f"data-p='{html.escape(str(r['Statymas']), quote=True)}' data-o='{r['Koeficientas']}' "
+            f"data-d='{html.escape(str(r['Data (LT)']), quote=True)}' data-i='i_{idx}' "
+            f"onclick='placeBetBtn(this)'>Statyti</button></div>"
+        )
+        for idx, r in df.iterrows()
+    ]
+
+    hist_list, seen_h = [], set()
+    for b in ai_st.get("bets", []):
+        bm = str(b.get("m", "")).split("|")[-1].strip()
+        kh = f"{str(b.get('d', ''))[:10]}__{bm}"
+        if kh in seen_h:
+            continue
+        seen_h.add(kh)
+        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if str(r["Rungtynes"]).split("|")[-1].strip() == bm), "AI Pick")
+        hist_list.append({
+            "Data_LT": b.get("d", ""),
+            "Lyga": lg_match,
+            "Rungtynes": bm,
+            "Spejimas_Kodas": f"{b.get('p', '')} (@{b.get('o', '')}) | {b.get('s', '')} EUR",
+            "Tikras_Rezultatas": b.get("rt", ""),
+            "Statusas": b.get("st", "Laukiama"),
+        })
+    if hist_list:
+        pd.DataFrame(hist_list).to_csv(HISTORY_FILE, index=False, encoding="utf-8-sig")
+
+    h_rows, wc, lc = "", 0, 0
+    for hr in hist_list:
+        sv = hr["Statusas"]
+        if sv == "Laimeta":
+            wc += 1
+            bg, bd = "#064e3b", "&#9989; LAIM&#278;JO"
+        elif sv == "Pralaimeta":
+            lc += 1
+            bg, bd = "#450a0a", "&#10060; PRALAIM&#278;JO"
+        else:
+            bg, bd = "#1e293b", "&#9203; LAUKIAMA"
+        h_rows += (
+            f"<tr style='background:{bg}'>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Data_LT']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Lyga']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Rungtynes']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Spejimas_Kodas']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Tikras_Rezultatas']))}</td>"
+            f"<td style='padding:5px'>{bd}</td></tr>"
+        )
+
+    stl = (
+        df.style.apply(
+            lambda r: [
+                "background-color:#0c1a2e;color:#7dd3fc" if "GREEN" in r["Rizika"]
+                else ("background-color:#1f1910;color:#fcd34d" if "YELLOW" in r["Rizika"] else "background-color:#241015;color:#fca5a5")
+            ] * len(r),
+            axis=1,
+        ).set_table_attributes('class="mt"')
+    )
+
+    opt_s = "".join([f"<option value='{html.escape(x, quote=True)}'>{html.escape(x)}</option>" for x in sorted({str(x).split()[0] for x in df["Lyga"] if x})])
+    opt_l = "".join([f"<option value='{html.escape(str(x), quote=True)}'>{html.escape(str(x))}</option>" for x in sorted(set(df["Lyga"]))])
+
+    h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
+    h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
+    h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
+    h_clr = "#4ade80" if h_net > 0 else ("#f87171" if h_net < 0 else "#94a3b8")
+    h_sum = (
+        f"<div id='histSum' style='padding:6px 10px;margin-bottom:6px;background:#090d14;border:1px solid #1e293b;border-radius:6px;font-weight:700;font-size:12.5px'>"
+        f"&#128200; Bendra Istorija: <span style='color:#38bdf8'>{wc}W / {lc}L</span> &nbsp;|&nbsp; "
+        f"Balansas: <span style='color:{h_clr}'>{h_net:+.2f} &#8364; ({h_pct:+.1f}%)</span></div>"
+    )
+
+    ai_json_safe = json.dumps(ai_st, ensure_ascii=False).replace("</", "<\\/")
+    now_hms = datetime.now(LT_TZ).strftime("%H:%M:%S")
+
+    html_out = (
+        HTML_TEMPLATE.replace("__COUNT__", str(len(df)))
+        .replace("__OPT_SALYS__", opt_s)
+        .replace("__OPT_LYGOS__", opt_l)
+        .replace("__HIST_CNT__", f"{wc}W/{lc}L")
+        .replace("__HIST_SUM__", h_sum)
+        .replace("__HIST_ROWS__", h_rows)
+        .replace("__AI_STATUS__", html.escape(ai_txt))
+        .replace("__UPDATED__", now_hms)
+        .replace("__INIT_BANK__", f"{float(ai_st['bankroll']):.2f}")
+        .replace("__INIT_INPLAY__", f"{sum(float(b['s']) for b in ai_st.get('bets', []) if b.get('st') == 'Laukiama'):.2f}")
+        .replace("__MAIN_TABLE__", stl.to_html())
+        .replace("__AI_JSON__", ai_json_safe)
+    )
+
+    with open(SITE_HTML, "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+    if not IS_CLOUD:
+        with open(LOCAL_HTML, "w", encoding="utf-8") as f:
+            f.write(html_out)
+        now_ts = time.time()
+        if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 60):
+            try:
+                subprocess.run(["git", "add", "index.html"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
+                if st_res.returncode != 0:
+                    subprocess.run(["git", "commit", "-m", "live", "--quiet"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(["git", "push", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    LAST_GIT_PUSH = now_ts
+                    print(" -> GitHub svetaine atnaujinta!")
+            except Exception as ge:
+                print(" -> Git push praleistas:", ge)
+        if not opened:
+            os.startfile(LOCAL_HTML)
+            opened = True
+
+    print(f"[{now_hms}] Atnaujinta! Bankroll: {ai_st['bankroll']} EUR | Macu: {len(df)}")
+    return opened
+
+
+if __name__ == "__main__":
+    opened_flag = False
+    while True:
+        try:
+            opened_flag = run_cycle(opened_flag)
+        except Exception as e:
+            print("Klaida:", e)
+        if IS_CLOUD:
+            break
+        time.sleep(15)
