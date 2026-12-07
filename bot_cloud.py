@@ -869,23 +869,27 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   </div>
   <table style="width:100%;margin-top:8px;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Koef.</th><th style="padding:6px">Suma</th><th style="padding:6px">Galimas</th><th style="padding:6px">B&#363;sena / Rezultatas</th></tr></thead><tbody id="myBetsBody"></tbody></table>
 </div>
-<div class="card flex">
-  <button onclick="flt('ALL')" style="background:#1e3a8a;color:#fff">Visi</button>
-  <button onclick="flt('FUTBOLAS')" style="background:#064e3b;color:#6ee7b7">&#9917; Futbolas</button>
-  <button onclick="flt('KREPSINIS')" style="background:#7c2d12;color:#fdba74">&#127936; Krep&#353;inis</button>
-  <button onclick="flt('AZIJA')" style="background:#0f766e;color:#ccfbf1">&#127759; Azija</button>
-  <button onclick="flt('EUROLYGA')" style="background:#581c87;color:#e9d5ff">&#127942; Eurolyga</button>
-  <button onclick="flt('UCL')" style="background:#1d4ed8;color:#dbeafe">&#11088; Champions League</button>
-  <button onclick="flt('UEL')" style="background:#c2410c;color:#ffedd5">&#128992; Europa League</button>
-  <button onclick="flt('UECL')" style="background:#15803d;color:#dcfce7">&#128994; Conference League</button>
-  <button onclick="flt('LIVE')">&#128308; LIVE</button>
-  <button onclick="flt('GREEN')">&#128994; GREEN</button>
-  <button onclick="flt('YELLOW')">&#128993; MEDIUM</button>
-  <button onclick="flt('RED')">&#128308; RISKY</button>
-  <select id="fS" onchange="apF()"><option value="">Visos &#353;alys</option>__OPT_SALYS__</select>
-  <select id="fL" onchange="apF()"><option value="">Visos lygos</option>__OPT_LYGOS__</select>
-  <input id="sB" onkeyup="apF()" placeholder="Ie&#353;koti...">
-  <button id="histBtn" onclick="togH()" style="background:#6d28d9">&#128220; Istorija (__HIST_CNT__)</button>
+<div class="card flex" id="filterBar" style="gap:6px">
+  <button data-tg="ALL" onclick="flt('ALL')" style="background:#1e3a8a;color:#fff;border-color:#60a5fa">Visi</button>
+  <span style="color:#334155">|</span>
+  <button data-tg="AZIJA" onclick="flt('AZIJA')" style="background:#0f766e;color:#ccfbf1">&#127759; Azija</button>
+  <button data-tg="FUTBOLAS" onclick="flt('FUTBOLAS')" style="background:#064e3b;color:#6ee7b7">&#9917; Futbolas</button>
+  <button data-tg="KREPSINIS" onclick="flt('KREPSINIS')" style="background:#7c2d12;color:#fdba74">&#127936; Krep&#353;inis</button>
+  <span style="color:#334155">|</span>
+  <button data-tg="UCL" onclick="flt('UCL')" style="background:#1d4ed8;color:#dbeafe">&#11088; Champions League</button>
+  <button data-tg="UECL" onclick="flt('UECL')" style="background:#15803d;color:#dcfce7">&#128994; Conference League</button>
+  <button data-tg="EUROLYGA" onclick="flt('EUROLYGA')" style="background:#581c87;color:#e9d5ff">&#127942; Eurolyga</button>
+  <button data-tg="UEL" onclick="flt('UEL')" style="background:#c2410c;color:#ffedd5">&#128992; Europa League</button>
+  <span style="color:#334155">|</span>
+  <button data-tg="GREEN" onclick="flt('GREEN')" style="background:#052e16;color:#4ade80">&#128994; GREEN</button>
+  <button data-tg="LIVE" onclick="flt('LIVE')" style="background:#450a0a;color:#fca5a5">&#128308; LIVE</button>
+  <button data-tg="YELLOW" onclick="flt('YELLOW')" style="background:#422006;color:#facc15">&#128993; MEDIUM</button>
+  <button data-tg="RED" onclick="flt('RED')" style="background:#4c0519;color:#fb7185">&#128308; RISKY</button>
+  <span style="color:#334155">|</span>
+  <select id="fS" onchange="apF()"><option value="">Visos &#353;alys / regionai (A-&#381;)</option>__OPT_SALYS__</select>
+  <select id="fL" onchange="apF()"><option value="">Visos lygos (A-&#381;)</option>__OPT_LYGOS__</select>
+  <input id="sB" onkeyup="apF()" placeholder="Ie&#353;koti komandos...">
+  <button id="histBtn" onclick="togH()" style="background:#6d28d9;margin-left:auto">&#128220; Istorija (__HIST_CNT__)</button>
 </div>
 <div id="hBox" class="card" style="display:none;border:2px solid #8b5cf6">
   __HIST_SUM__
@@ -982,14 +986,39 @@ function rM(){
   ftr.innerHTML='<td colspan="4" style="text-align:right;color:#94a3b8;padding:7px;">I\u0160 VISO PASTATYTA:</td><td style="color:#38bdf8;padding:7px;">'+totS.toFixed(2)+' \u20ac</td><td style="color:#4ade80;padding:7px;">'+totW.toFixed(2)+' \u20ac</td><td style="color:#e2e8f0;padding:7px;">I\u0161mok\u0117ta: '+wonW.toFixed(2)+' \u20ac</td>';
   bd.appendChild(ftr);
 }
-function flt(t){tg=t;let w=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(w&&w.style.display==='none'){w.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}apF();}
+function flt(t){
+  tg=t;
+  document.querySelectorAll('#filterBar button[data-tg]').forEach(b=>{
+    b.style.outline=(b.dataset.tg===t)?'2px solid #38bdf8':'none';
+    b.style.transform=(b.dataset.tg===t)?'scale(1.04)':'scale(1)';
+  });
+  let w=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');
+  if(w&&w.style.display==='none'){w.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}
+  apF();
+}
 function apF(){
   let s=document.getElementById('fS').value.toLowerCase(),l=document.getElementById('fL').value.toLowerCase(),q=document.getElementById('sB').value.toLowerCase();
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
-    let sp=tds.length>1?tds[1].innerText:'',riz=tds.length>2?tds[2].innerText:'',lg=tds.length>3?tds[3].innerText:'',res=tds.length>13?tds[13].innerText:'';
-    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='AZIJA'&&/afc|asia|china|cba|japan|korea|saudi|qatar|uae|india|thai|vietnam|australia|al-|al /i.test(lw))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg')||lg.toLowerCase().includes('euroleague')))||(tg==='UCL'&&lg.toLowerCase().includes('uefa champions league'))||(tg==='UEL'&&lg.toLowerCase().includes('europa league'))||(tg==='UECL'&&lg.toLowerCase().includes('conference league'))||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
-    r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
+    let sp=tds.length>1?tds[1].innerText.toLowerCase():'';
+    let riz=tds.length>2?tds[2].innerText:'';
+    let lg=tds.length>3?tds[3].innerText.toLowerCase():'';
+    let mt=tds.length>4?tds[4].innerText.toLowerCase():'';
+    let res=tds.length>13?tds[13].innerText:'';
+    let okTag=(tg==='ALL')
+      ||(tg==='FUTBOLAS'&&sp.includes('futbol'))
+      ||(tg==='KREPSINIS'&&sp.includes('krep'))
+      ||(tg==='AZIJA'&&(/afc|asia|china|cba|japan|korea|saudi|qatar|uae|india|thai|vietnam|australia|iran|iraq|jordan|uzbek/i.test(lg)||/\bal[- ]/i.test(mt)))
+      ||(tg==='EUROLYGA'&&(lg.includes('eurolyg')||lg.includes('euroleague')))
+      ||(tg==='UCL'&&lg.includes('uefa champions league'))
+      ||(tg==='UEL'&&lg.includes('uefa europa league'))
+      ||(tg==='UECL'&&lg.includes('uefa conference league'))
+      ||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))
+      ||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
+    let okS=!s||lg.includes(s)||mt.includes(s);
+    let okL=!l||lg===l||lg.includes(l);
+    let okQ=!q||lw.includes(q);
+    r.style.display=(okTag&&okS&&okL&&okQ)?'':'none';
   });
 }
 setInterval(()=>{
@@ -1405,8 +1434,15 @@ def run_cycle(opened):
         ).set_table_attributes('class="mt"')
     )
 
-    opt_s = "".join([f"<option value='{html.escape(x, quote=True)}'>{html.escape(x)}</option>" for x in sorted({str(x).split()[0] for x in df["Lyga"] if x})])
-    opt_l = "".join([f"<option value='{html.escape(str(x), quote=True)}'>{html.escape(str(x))}</option>" for x in sorted(set(df["Lyga"]))])
+    bad_w = {"2026", "27", "round", "regular", "group", "league", "stage", "phase", "cup", "season", "of", "32", "16"}
+    sal_set = set()
+    for x in df["Lyga"]:
+        for w in str(x).replace("(", " ").replace(")", " ").split():
+            if len(w) > 2 and w.lower() not in bad_w and not w.isdigit():
+                sal_set.add(w)
+                break
+    opt_s = "".join([f"<option value='{html.escape(x, quote=True)}'>{html.escape(x)}</option>" for x in sorted(sal_set, key=lambda v: v.lower())])
+    opt_l = "".join([f"<option value='{html.escape(str(x), quote=True)}'>{html.escape(str(x))}</option>" for x in sorted(set(df["Lyga"]), key=lambda v: str(v).lower())])
 
     h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
     h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
