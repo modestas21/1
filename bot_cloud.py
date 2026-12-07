@@ -571,12 +571,12 @@ def manage_bankroll(df_all):
                         won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
                         if won:
                             b["st"] = "Laimeta"
-                        b["settled_ts"] = time.time()
+                            b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                             st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                         else:
                             b["st"] = "Pralaimeta"
-                        b["settled_ts"] = time.time()
+                            b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                     elif (datetime.now(LT_TZ) - dt_b).total_seconds() > 8100:
                         b["st"] = "Pralaimeta"
@@ -594,12 +594,12 @@ def manage_bankroll(df_all):
                         won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
                         if won:
                             b["st"] = "Laimeta"
-                        b["settled_ts"] = time.time()
+                            b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                             st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                         else:
                             b["st"] = "Pralaimeta"
-                        b["settled_ts"] = time.time()
+                            b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                     else:
                         b["st"] = "Pralaimeta"
@@ -617,12 +617,12 @@ def manage_bankroll(df_all):
                         won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
                         if won:
                             b["st"] = "Laimeta"
-                        b["settled_ts"] = time.time()
+                            b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                             st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                         else:
                             b["st"] = "Pralaimeta"
-                        b["settled_ts"] = time.time()
+                            b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                     else:
                         b["st"] = "Pralaimeta"
