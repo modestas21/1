@@ -173,9 +173,14 @@ def fetch_footballdata_io(today_str):
 
 
 def fetch_euroleague_week(today_str, week_offset=0):
-    target = (datetime.now(LT_TZ) + timedelta(weeks=week_offset)).strftime("%Y-%m-%d")
+    base_dt = datetime.now(LT_TZ) + timedelta(weeks=week_offset)
+    target = base_dt.strftime("%Y-%m-%d")
     evs = []
-    for u in (f"{EUROLEAGUE_API}/events/scheduled/{target}", f"{EUROLEAGUE_API}/events/next/{week_offset}"):
+    urls = [f"{EUROLEAGUE_API}/events/next/0", f"{EUROLEAGUE_API}/events/last/0"]
+    for d_off in range(-2, 7):
+        d_s = (base_dt + timedelta(days=d_off)).strftime("%Y-%m-%d")
+        urls.append(f"{SOFA_BASKETBALL_API}/scheduled-events/{d_s}")
+    for u in urls:
         try:
             evs.extend(SESSION.get(u, headers=HEADERS, timeout=4).json().get("events") or [])
         except Exception:
@@ -435,6 +440,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
 
     return {
         "Data (LT)": dt_lt,
+        "Sportas": ("🏀 Krepšinis" if sport == "Basketball" else "⚽ Futbolas"),
         "Rizika": rizika,
         "Lyga": league or "World Football",
         "Rungtynes": (f"\U0001F534 LIVE | {home} vs {away}" if status == "in" else f"{home} vs {away}"),
@@ -651,7 +657,10 @@ table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;
   <table style="width:100%;margin-top:8px;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Koef.</th><th style="padding:6px">Suma</th><th style="padding:6px">Galimas</th><th style="padding:6px">B&#363;sena / Rezultatas</th></tr></thead><tbody id="myBetsBody"></tbody></table>
 </div>
 <div class="card flex">
-  <button onclick="flt('ALL')">Visi</button>
+  <button onclick="flt('ALL')" style="background:#1e3a8a;color:#fff">Visi</button>
+  <button onclick="flt('FUTBOLAS')" style="background:#064e3b;color:#6ee7b7">&#9917; Futbolas</button>
+  <button onclick="flt('KREPSINIS')" style="background:#7c2d12;color:#fdba74">&#127936; Krep&#353;inis</button>
+  <button onclick="flt('EUROLYGA')" style="background:#581c87;color:#e9d5ff">&#127942; Eurolyga</button>
   <button onclick="flt('LIVE')">&#128308; LIVE</button>
   <button onclick="flt('GREEN')">&#128994; GREEN</button>
   <button onclick="flt('YELLOW')">&#128993; MEDIUM</button>
@@ -697,8 +706,8 @@ function settleLocalBets(){
   let l=JSON.parse(localStorage.getItem(KM)||'[]'),chg=false,rmap={};
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td');
-    if(tds.length>=13){
-      let mn=tds[3].innerText.split('|').pop().trim(),res=tds[12].innerText.trim();
+    if(tds.length>=14){
+      let mn=tds[4].innerText.split('|').pop().trim(),res=tds[13].innerText.trim();
       rmap[mn]=res;
     }
   });
@@ -754,8 +763,8 @@ function apF(){
   let s=document.getElementById('fS').value.toLowerCase(),l=document.getElementById('fL').value.toLowerCase(),q=document.getElementById('sB').value.toLowerCase();
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
-    let riz=tds.length>1?tds[1].innerText:'',res=tds.length>12?tds[12].innerText:'';
-    let okTag=(tg==='ALL')||(tg==='LIVE'&&(t.includes('\U0001F534 LIVE')||res.includes('LIVE')))||(tg!=='LIVE'&&riz.startsWith(tg));
+    let sp=tds.length>1?tds[1].innerText:'',riz=tds.length>2?tds[2].innerText:'',lg=tds.length>3?tds[3].innerText:'',res=tds.length>13?tds[13].innerText:'';
+    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&lg.toLowerCase().includes('eurolyg'))||(tg==='LIVE'&&(t.includes('\U0001F534 LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
     r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
   });
 }
@@ -877,6 +886,9 @@ def run_cycle(opened):
         eu_evs, eu_date = fetch_euroleague_week(today_str, 0)
         for ev in eu_evs:
             try:
+                t_name = str(ev.get("tournament", {}).get("name", "")) + " " + str(ev.get("tournament", {}).get("uniqueTournament", {}).get("name", ""))
+                if "euroleague" not in t_name.lower() and "eurolyga" not in t_name.lower():
+                    continue
                 eid = f"eu_{ev.get('id')}"
                 if eid in seen:
                     continue
@@ -1008,7 +1020,7 @@ def run_cycle(opened):
     ai_st = manage_bankroll(df_all)
 
     # Display filter: all today's matches + any currently LIVE match
-    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in")].copy()
+    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague", case=False, na=False))].copy()
     if df.empty:
         df = df_all.copy()
 
