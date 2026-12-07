@@ -507,6 +507,24 @@ def manage_bankroll(df_all):
         elif b.get("st") == "Laukiama":
             try:
                 dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
+                if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7500:
+                    rt_s = str(b.get("rt", ""))
+                    if "[" in rt_s and ":" in rt_s and "]" in rt_s:
+                        sc_part = rt_s.split("[")[-1].split("]")[0]
+                        hg, ag = map(int, sc_part.split(":"))
+                        won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
+                        if won:
+                            b["st"] = "Laimeta"
+                            b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
+                            st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
+                        else:
+                            b["st"] = "Pralaimeta"
+                            b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
+            except Exception:
+                pass
+        elif b.get("st") == "Laukiama":
+            try:
+                dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
                 if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7800:
                     m_sc = re.search(r"\[(\d+):(\d+)\]", str(b.get("rt", "")))
                     if m_sc:
