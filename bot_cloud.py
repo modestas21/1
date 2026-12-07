@@ -379,7 +379,13 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
             sansas = dc
             kof = round(1.0 / ((1.0 / kof) + (1.0 / kof_d)), 2)
 
-    best_ou_p = (ou_pct if ou_pct >= 50.0 else (100.0 - ou_pct)) / 100.0
+    if sport == "Basketball":
+        ou_txt = "-"
+        btts_txt = "-"
+        kand_b = [("1", f"1 - {home}", p_home / (p_home + p_away), kof_h), ("2", f"2 - {away}", p_away / (p_home + p_away), kof_a)]
+        kodas, pav, sansas, kof = max(kand_b, key=lambda x: x[2])
+        sansas = max(0.25, min(0.90, sansas + kor_map.get(league, 0.0)))
+    best_ou_p = 0.0 if sport == "Basketball" else (ou_pct if ou_pct >= 50.0 else (100.0 - ou_pct)) / 100.0
     if best_ou_p >= 0.63 and best_ou_p > sansas:
         pav = ou_txt
         sansas = best_ou_p
@@ -978,7 +984,7 @@ def run_cycle(opened):
     # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
     dedup = {}
     for r in raw_rows:
-        key = (r["Data (LT)"][:10], norm_team(r["_home"]), norm_team(r["_away"]))
+        key = (r["Data (LT)"][:10], (norm_team(r["_home"]).split() or [""])[0], (norm_team(r["_away"]).split() or [""])[0])
         prio = (2 if r["_status"] == "in" else (1 if r["_status"] == "post" else 0), 1 if r["_has_odds"] else 0)
         if key not in dedup or prio > dedup[key][0]:
             dedup[key] = (prio, r)
