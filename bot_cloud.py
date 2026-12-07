@@ -486,12 +486,22 @@ def manage_bankroll(df_all):
         except Exception:
             pass
 
-    rmap = {str(r["Rungtynes"]).split("|")[-1].strip(): str(r["Rezultatas"]) for _, r in df_all.iterrows()}
+    rmap = {}
+    for _, r in df_all.iterrows():
+        mn_full = str(r["Rungtynes"]).split("|")[-1].strip()
+        rmap[mn_full] = str(r["Rezultatas"])
+        pts = mn_full.split(" vs ")
+        if len(pts) == 2:
+            k_short = ((norm_team(pts[0]).split() or [""])[0] + "__" + (norm_team(pts[1]).split() or [""])[0])
+            rmap[k_short] = str(r["Rezultatas"])
     for b in st["bets"]:
         bm_clean = str(b.get("m", "")).split("|")[-1].strip()
-        if b.get("st") == "Laukiama" and bm_clean in rmap:
+        b_pts = bm_clean.split(" vs ")
+        b_short = ((norm_team(b_pts[0]).split() or [""])[0] + "__" + (norm_team(b_pts[1]).split() or [""])[0]) if len(b_pts) == 2 else bm_clean
+        matched_res = rmap.get(bm_clean) or rmap.get(b_short)
+        if b.get("st") == "Laukiama" and matched_res:
             b["m"] = bm_clean
-            res = rmap[bm_clean]
+            res = matched_res
             pk = str(b.get("p", ""))
             if ":" in res and ("\u2705" in res or "\u274c" in res):
                 try:
