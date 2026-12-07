@@ -673,7 +673,7 @@ table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;
 <div class="card flex">
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
-  <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (15s)</span>
+  <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
   <button id="adminBtn" onclick="toggleAdmin()" style="margin-left:auto;background:#b45309">&#128274; Admin (Statyti)</button>
 </div>
 <div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
@@ -806,11 +806,11 @@ setInterval(()=>{
     }
   });
 },60000);
-let secLeft=15;
+let secLeft=120;
 setInterval(()=>{
   let d=new Date(),hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0'),ss=String(d.getSeconds()).padStart(2,'0');
   secLeft--;
-  if(secLeft<=0){secLeft=15;silentRefresh();}
+  if(secLeft<=0){secLeft=120;silentRefresh();}
   let cl=document.getElementById('liveClock');
   if(cl)cl.innerHTML='&#128994; LIVE &#8226; '+hh+':'+mm+':'+ss+' ('+secLeft+'s)';
 },1000);
@@ -1178,7 +1178,7 @@ def run_cycle(opened):
         except Exception:
             pass
         now_ts = time.time()
-        if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 30):
+        if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 120):
             try:
                 subprocess.run(["git", "add", "-A"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
@@ -1206,4 +1206,4 @@ if __name__ == "__main__":
             print("Klaida:", e)
         if IS_CLOUD:
             break
-        time.sleep(15)
+        time.sleep(120)
