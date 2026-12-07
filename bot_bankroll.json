@@ -1,6 +1,27 @@
 {
-  "bankroll": 700.24,
+  "bankroll": 714.28,
   "bets": [
+    {
+      "id": "cmb_1796679915",
+      "d": "2026-12-11 21:15",
+      "m": "Panathinaikos vs Olympiacos + Arsenal vs Real Madrid",
+      "p": "🔗 EKSPRESAS (2x): 1 - Panathinaikos + OVER 2.5 (72.3%)",
+      "o": 2.03,
+      "s": 25.0,
+      "w": 50.75,
+      "st": "Laukiama",
+      "rt": "Laukia 2 ivykiu...",
+      "combo": [
+        {
+          "m": "Panathinaikos vs Olympiacos",
+          "p": "1 - Panathinaikos"
+        },
+        {
+          "m": "Arsenal vs Real Madrid",
+          "p": "OVER 2.5 (72.3%)"
+        }
+      ]
+    },
     {
       "id": "ai_1796679544_17",
       "d": "2026-12-10 20:00",
@@ -64,8 +85,9 @@
       "o": 1.22,
       "s": 32.0,
       "w": 39.04,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90+5') [3:1]"
+      "st": "Laimeta",
+      "rt": "3:1 (✅ +39.04 €)",
+      "settled_ts": 1796679915.7173295
     },
     {
       "id": "ai_1796676820_11",
@@ -76,7 +98,7 @@
       "s": 32.0,
       "w": 38.72,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (84') [0:2]"
+      "rt": "🔴 LIVE (85') [0:2]"
     },
     {
       "id": "ai_1796676820_10",
