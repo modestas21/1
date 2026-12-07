@@ -487,10 +487,12 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
 
 
 def evaluate_bet_win(pk, hg, ag):
-    if "OVER 2.5" in pk:
-        return (hg + ag) >= 3
-    if "UNDER 2.5" in pk:
-        return (hg + ag) <= 2
+    m_ov = re.search(r"OVER\s+([0-9]+(?:\.[0-9]+)?)", pk)
+    if m_ov:
+        return (hg + ag) > float(m_ov.group(1))
+    m_un = re.search(r"UNDER\s+([0-9]+(?:\.[0-9]+)?)", pk)
+    if m_un:
+        return (hg + ag) < float(m_un.group(1))
     if "BTTS: TAIP" in pk:
         return hg > 0 and ag > 0
     if "BTTS: NE" in pk:
@@ -612,7 +614,7 @@ def manage_bankroll(df_all):
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
-    if len(akt) < 6 and float(st["bankroll"]) >= 12.0:
+    if len(akt) < 8 and float(st["bankroll"]) >= 12.0:
         saug, rsk = [], []
         for _, r in df_all.iterrows():
             rz = str(r["Rezultatas"])
@@ -630,8 +632,8 @@ def manage_bankroll(df_all):
 
         saug.sort(key=lambda x: x[0], reverse=True)
         rsk.sort(key=lambda x: x[0], reverse=True)
-        for _, mn, pn, kv, dv, lvf, rkf in (saug[:4] + rsk[:2]):
-            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 6 or mn in jau or float(st["bankroll"]) < 12.0:
+        for _, mn, pn, kv, dv, lvf, rkf in (saug[:6] + rsk[:2]):
+            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 8 or mn in jau or float(st["bankroll"]) < 12.0:
                 continue
             sm = round(min(float(st["bankroll"]), 14.0 if rkf else 32.0), 0)
             st["bankroll"] = round(float(st["bankroll"]) - sm, 2)
@@ -789,7 +791,7 @@ function apF(){
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
     let sp=tds.length>1?tds[1].innerText:'',riz=tds.length>2?tds[2].innerText:'',lg=tds.length>3?tds[3].innerText:'',res=tds.length>13?tds[13].innerText:'';
-    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&lg.toLowerCase().includes('eurolyg'))||(tg==='LIVE'&&(t.includes('\U0001F534 LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
+    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg') || lg.toLowerCase().includes('euroleague')))||(tg==='LIVE'&&(t.includes('\U0001F534 LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
     r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
   });
 }
