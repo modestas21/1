@@ -1,6 +1,17 @@
 {
-  "bankroll": 720.8,
+  "bankroll": 694.8,
   "bets": [
+    {
+      "id": "ai_1796681221_20",
+      "d": "2026-12-07 23:30",
+      "m": "Libertad (W) vs General Caballero (W)",
+      "p": "🤖 AI VALUE: OVER 2.5 (54.5%)",
+      "o": 1.56,
+      "s": 26.0,
+      "w": 40.56,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
     {
       "id": "ai_1796680851_19",
       "d": "2026-12-10 21:45",
