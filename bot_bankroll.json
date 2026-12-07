@@ -1,6 +1,17 @@
 {
-  "bankroll": 694.8,
+  "bankroll": 668.8,
   "bets": [
+    {
+      "id": "ai_1796682636_21",
+      "d": "2026-12-08 12:30",
+      "m": "Dempo Sports Club vs Rajasthan United FC",
+      "p": "🤖 AI VALUE: OVER 2.5 (61.5%)",
+      "o": 1.53,
+      "s": 26.0,
+      "w": 39.78,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
     {
       "id": "ai_1796681221_20",
       "d": "2026-12-07 23:30",
