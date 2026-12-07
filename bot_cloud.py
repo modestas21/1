@@ -251,7 +251,7 @@ def fetch_all_sources(today_str):
         except Exception:
             pass
 
-    for u_ev in (f"{SOFA_API}/events/live", f"{SOFA_API}/scheduled-events/{today_str}"):
+    for u_ev in (f"{SOFA_API}/events/live", f"{SOFA_API}/scheduled-events/{today_str}", f"{SOFA_API}/events/finished/{today_str}"):
         try:
             evs = SESSION.get(u_ev, headers=HEADERS, timeout=4).json().get("events") or []
             sofa_evs.extend(evs)
@@ -574,6 +574,9 @@ def manage_bankroll(df_all):
                         else:
                             b["st"] = "Pralaimeta"
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
+                    elif (datetime.now(LT_TZ) - dt_b).total_seconds() > 8100:
+                        b["st"] = "Pralaimeta"
+                        b["rt"] = f"Nera transliacijos (\u274c -{float(b['s']):.2f} \u20ac)"
             except Exception:
                 pass
         elif b.get("st") == "Laukiama":
