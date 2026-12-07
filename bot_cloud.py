@@ -549,10 +549,12 @@ def manage_bankroll(df_all):
                         won = "\u2705" in res
                     if won:
                         b["st"] = "Laimeta"
+                        b["settled_ts"] = time.time()
                         b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                         st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                     else:
                         b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                         b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                 except Exception:
                     pass
@@ -569,13 +571,16 @@ def manage_bankroll(df_all):
                         won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
                         if won:
                             b["st"] = "Laimeta"
+                        b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                             st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                         else:
                             b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                     elif (datetime.now(LT_TZ) - dt_b).total_seconds() > 8100:
                         b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                         b["rt"] = f"Nera transliacijos (\u274c -{float(b['s']):.2f} \u20ac)"
             except Exception:
                 pass
@@ -589,13 +594,16 @@ def manage_bankroll(df_all):
                         won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
                         if won:
                             b["st"] = "Laimeta"
+                        b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                             st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                         else:
                             b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                     else:
                         b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                         b["rt"] = f"Baigta (\u274c -{float(b['s']):.2f} \u20ac)"
             except Exception:
                 pass
@@ -609,13 +617,16 @@ def manage_bankroll(df_all):
                         won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
                         if won:
                             b["st"] = "Laimeta"
+                        b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
                             st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
                         else:
                             b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                             b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
                     else:
                         b["st"] = "Pralaimeta"
+                        b["settled_ts"] = time.time()
                         b["rt"] = f"Baigta (\u274c -{float(b['s']):.2f} \u20ac)"
             except Exception:
                 pass
@@ -788,7 +799,14 @@ function settleLocalBets(){
   return l;
 }
 function rM(){
-  let l=settleLocalBets(),hid=JSON.parse(localStorage.getItem('hid_ai')||'[]'),a=[...AI.bets.filter(b=>!hid.includes(b.id)),...l];
+  let l=settleLocalBets(),hid=JSON.parse(localStorage.getItem('hid_ai')||'[]'),nowSec=Date.now()/1000;
+  let isFresh=x=>{
+    if(x.st==='Laukiama')return true;
+    if(x.settled_ts)return (nowSec-Number(x.settled_ts))<86400;
+    let t0=Date.parse(String(x.d||'').replace(' ','T'));
+    return isNaN(t0)?true:(Date.now()-t0)<93600000;
+  };
+  let a=[...AI.bets.filter(b=>!hid.includes(b.id)&&isFresh(b)),...l.filter(isFresh)];
   let ip=a.filter(x=>x.st==='Laukiama').reduce((s,x)=>s+Number(x.s),0);
   let lDelta=l.reduce((d,x)=>x.st==='Laukiama'?d-Number(x.s):(x.st==='Laimeta'?d+(Number(x.w)-Number(x.s)):d-Number(x.s)),0);
   let bk=+(Number(AI.bankroll)+lDelta).toFixed(2);
