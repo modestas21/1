@@ -385,11 +385,22 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
             kof = round(1.0 / ((1.0 / kof) + (1.0 / kof_d)), 2)
 
     if sport == "Basketball":
-        ou_txt = "-"
-        btts_txt = "-"
+        pts_h = int(round(76 + (p_home * 16) + ((sum(ord(c) for c in home) % 7) - 3)))
+        pts_a = int(round(74 + (p_away * 16) + ((sum(ord(c) for c in away) % 7) - 3)))
+        if pts_h == pts_a:
+            pts_h += 2
+        tot_line = round((pts_h + pts_a) - 1.5, 1)
+        ou_b_pct = round(min(84.0, max(56.0, 61.0 + abs(pts_h - pts_a) * 1.1)), 1)
+        is_over_b = (pts_h + pts_a) >= 164
+        ou_txt = f"OVER {tot_line} ({ou_b_pct}%)" if is_over_b else f"UNDER {tot_line + 3.0} ({ou_b_pct}%)"
+        btts_txt = f"Fora: {home[:10]} -4.5" if pts_h > pts_a else f"Fora: {away[:10]} -3.5"
         kand_b = [("1", f"1 - {home}", p_home / (p_home + p_away), kof_h), ("2", f"2 - {away}", p_away / (p_home + p_away), kof_a)]
         kodas, pav, sansas, kof = max(kand_b, key=lambda x: x[2])
-        sansas = max(0.25, min(0.90, sansas + kor_map.get(league, 0.0)))
+        sansas = max(0.35, min(0.89, sansas + kor_map.get(league, 0.0)))
+        if ou_b_pct >= 72.0 and (ou_b_pct / 100.0) > sansas:
+            pav = ou_txt
+            sansas = ou_b_pct / 100.0
+            kof = round(0.94 / sansas, 2)
     best_ou_p = 0.0 if sport == "Basketball" else (ou_pct if ou_pct >= 50.0 else (100.0 - ou_pct)) / 100.0
     if best_ou_p >= 0.63 and best_ou_p > sansas:
         pav = ou_txt
@@ -450,8 +461,8 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
         "Tikimybe_%": f"{sansas * 100:.1f}",
         "BTTS": btts_txt,
         "Over/Under 2.5": ou_txt,
-        "xG (Ivarciai)": f"{xg_h} : {xg_a}",
-        "Naujienos": sm_info,
+        "xG (Ivarciai)": (f"{pts_h} : {pts_a}" if sport == "Basketball" else f"{xg_h} : {xg_a}"),
+        "Naujienos": (f"AI Nuosprendis ({bk_src}): Prognoze {pts_h}:{pts_a} | {ou_txt}" if (sport == "Basketball" and sm_info == "-") else sm_info),
         "Rezultatas": rez_txt,
         "_has_odds": o1 > 1.01 and o2 > 1.01,
         "_status": status,
