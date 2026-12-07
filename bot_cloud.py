@@ -810,13 +810,13 @@ function rM(){
   ftr.innerHTML='<td colspan="4" style="text-align:right;color:#94a3b8;padding:7px;">I\u0160 VISO PASTATYTA:</td><td style="color:#38bdf8;padding:7px;">'+totS.toFixed(2)+' \u20ac</td><td style="color:#4ade80;padding:7px;">'+totW.toFixed(2)+' \u20ac</td><td style="color:#e2e8f0;padding:7px;">I\u0161mok\u0117ta: '+wonW.toFixed(2)+' \u20ac</td>';
   bd.appendChild(ftr);
 }
-function flt(t){tg=t;apF()}
+function flt(t){tg=t;let w=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(w&&w.style.display==='none'){w.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}apF();}
 function apF(){
   let s=document.getElementById('fS').value.toLowerCase(),l=document.getElementById('fL').value.toLowerCase(),q=document.getElementById('sB').value.toLowerCase();
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
     let sp=tds.length>1?tds[1].innerText:'',riz=tds.length>2?tds[2].innerText:'',lg=tds.length>3?tds[3].innerText:'',res=tds.length>13?tds[13].innerText:'';
-    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg') || lg.toLowerCase().includes('euroleague')))||(tg==='LIVE'&&(t.includes('\U0001F534 LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
+    let okTag=(tg==='ALL')||(tg==='FUTBOLAS'&&sp.includes('Futbolas'))||(tg==='KREPSINIS'&&sp.includes('Krep'))||(tg==='EUROLYGA'&&(lg.toLowerCase().includes('eurolyg')||lg.toLowerCase().includes('euroleague')))||(tg==='UCL'&&lg.toLowerCase().includes('champions league'))||(tg==='UEL'&&lg.toLowerCase().includes('europa league'))||(tg==='UECL'&&lg.toLowerCase().includes('conference league'))||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
     r.style.display=(okTag&&(!s||lw.includes(s))&&(!l||lw.includes(l))&&(!q||lw.includes(q)))?'':'none';
   });
 }
@@ -1145,7 +1145,7 @@ def run_cycle(opened):
     ai_st = manage_bankroll(df_all)
 
     # Display filter: all today's matches + any currently LIVE match
-    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague|UEFA Champions League|UEFA Europa League|UEFA Conference League", case=False, na=False))].copy()
+    df = df_all[df_all["Data (LT)"].str.startswith(today_str) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague|Champions League|Europa League|Conference League", case=False, na=False))].copy()
     if df.empty:
         df = df_all.copy()
 
