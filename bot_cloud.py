@@ -504,6 +504,46 @@ def manage_bankroll(df_all):
                     pass
             elif "LIVE" in res:
                 b["rt"] = res
+        elif b.get("st") == "Laukiama":
+            try:
+                dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
+                if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7800:
+                    m_sc = re.search(r"\[(\d+):(\d+)\]", str(b.get("rt", "")))
+                    if m_sc:
+                        hg, ag = int(m_sc.group(1)), int(m_sc.group(2))
+                        won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
+                        if won:
+                            b["st"] = "Laimeta"
+                            b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
+                            st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
+                        else:
+                            b["st"] = "Pralaimeta"
+                            b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
+                    else:
+                        b["st"] = "Pralaimeta"
+                        b["rt"] = f"Baigta (\u274c -{float(b['s']):.2f} \u20ac)"
+            except Exception:
+                pass
+        elif b.get("st") == "Laukiama":
+            try:
+                dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
+                if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7800:
+                    m_sc = re.search(r"\[(\d+):(\d+)\]", str(b.get("rt", "")))
+                    if m_sc:
+                        hg, ag = int(m_sc.group(1)), int(m_sc.group(2))
+                        won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
+                        if won:
+                            b["st"] = "Laimeta"
+                            b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
+                            st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
+                        else:
+                            b["st"] = "Pralaimeta"
+                            b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
+                    else:
+                        b["st"] = "Pralaimeta"
+                        b["rt"] = f"Baigta (\u274c -{float(b['s']):.2f} \u20ac)"
+            except Exception:
+                pass
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
