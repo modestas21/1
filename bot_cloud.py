@@ -429,6 +429,18 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
             pav = ou_txt
             sansas = ou_b_p / 100.0
             kof = round(0.94 / sansas, 2)
+    if sport != "Basketball":
+        xg_h = round(max(0.85, min(1.85, float(xg_h) * 0.78)), 2)
+        xg_a = round(max(0.75, min(1.75, float(xg_a) * 0.76)), 2)
+        lam = xg_h + xg_a
+        p_u25 = math.exp(-lam) * (1.0 + lam + (lam ** 2) / 2.0)
+        ou_pct = round(max(36.0, min(61.5, (1.0 - p_u25) * 100)), 1)
+        ou_txt = f"OVER 2.5 ({ou_pct}%)" if ou_pct >= 50.0 else f"UNDER 2.5 ({round(100.0 - ou_pct, 1)}%)"
+        if "OVER 2.5" in pav or "UNDER 2.5" in pav or "BTTS:" in pav:
+            sansas = max(0.51, min(0.615, sansas * 0.84))
+            pav = ou_txt if ("OVER 2.5" in pav or "UNDER 2.5" in pav) else pav
+            if "AI Stat Model" in bk_src:
+                kof = round(0.94 / sansas, 2)
     val_pct = round(((sansas * kof) - 1.0) * 100, 1)
     pas_txt = f"+{val_pct}% ({bk_src})" if val_pct > 2.0 else f"{val_pct:+.1f}% ({bk_src})"
     rizika = "GREEN (Easy)" if (sansas >= 0.54 and kof <= 1.95) else ("YELLOW (Mid)" if sansas >= 0.41 else "RED (Risky)")
