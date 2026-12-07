@@ -574,7 +574,7 @@ table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;
     <b>&#129534; AI IR ADMIN STATYMAI <span style="margin-left:8px;font-size:11px;background:#064e3b;color:#4ade80;padding:3px 8px;border-radius:12px;border:1px solid #059669">&#128994; GYVAI STATO BOTAS</span></b>
     <button onclick="clearFin()" style="background:#1e293b">I&#353;valyti baigtus</button>
   </div>
-  <table style="width:100%;margin-top:6px;font-size:12px;border-collapse:collapse"><tbody id="myBetsBody"></tbody></table>
+  <table style="width:100%;margin-top:8px;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Koef.</th><th style="padding:6px">Suma</th><th style="padding:6px">Galimas</th><th style="padding:6px">B&#363;sena / Rezultatas</th></tr></thead><tbody id="myBetsBody"></tbody></table>
 </div>
 <div class="card flex">
   <button onclick="flt('ALL')">Visi</button>
@@ -589,7 +589,7 @@ table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;
 </div>
 <div id="hBox" class="card" style="display:none;border:2px solid #8b5cf6">
   __HIST_SUM__
-  <table style="width:100%;font-size:12px;border-collapse:collapse"><tbody id="histBody">__HIST_ROWS__</tbody></table>
+  <table style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Lyga</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Rezultatas</th><th style="padding:6px">Statusas</th></tr></thead><tbody id="histBody">__HIST_ROWS__</tbody></table>
 </div>
 <div class="card" style="padding:0;overflow:hidden;border:1px solid #1e293b">
   <div onclick="togMain()" style="cursor:pointer;background:#0f172a;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b">
@@ -708,8 +708,8 @@ function silentRefresh(){
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   fetch(location.href.split('?')[0]+'?t='+Date.now()).then(r=>r.text()).then(htmlTxt=>{
     let doc=new DOMParser().parseFromString(htmlTxt,'text/html');
-    let newTbl=doc.querySelector('table.mt'),oldTbl=document.querySelector('table.mt');
-    if(newTbl&&oldTbl){oldTbl.innerHTML=newTbl.innerHTML;}
+    let newWrap=doc.getElementById('mainTblWrap'),oldWrap=document.getElementById('mainTblWrap');
+    if(newWrap&&oldWrap){oldWrap.innerHTML=newWrap.innerHTML;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
     if(nh&&oh)oh.innerHTML=nh.innerHTML;
     let nb=doc.getElementById('histBtn'),ob=document.getElementById('histBtn');
@@ -940,7 +940,7 @@ def run_cycle(opened):
 
     df["_ord"] = df["_status"].map({"in": 0, "pre": 1, "post": 2}).fillna(1)
     df["_prob"] = pd.to_numeric(df["Tikimybe_%"], errors="coerce").fillna(0.0)
-    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport"]).reset_index(drop=True)
+    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport", "_sport"]).reset_index(drop=True)
     df.index += 1
 
     df["Mano Statymas"] = [
@@ -1051,7 +1051,7 @@ def run_cycle(opened):
         except Exception:
             pass
         now_ts = time.time()
-        if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 60):
+        if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 30):
             try:
                 subprocess.run(["git", "add", "-A"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
