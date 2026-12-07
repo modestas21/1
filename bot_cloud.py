@@ -619,8 +619,8 @@ def manage_bankroll(df_all):
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
-    if len(akt) < 8 and float(st["bankroll"]) >= 12.0:
-        saug, rsk = [], []
+    if len(akt) < 8 and float(st["bankroll"]) >= 10.0:
+        core_v, mid_v, high_r = [], [], []
         for _, r in df_all.iterrows():
             rz = str(r["Rezultatas"])
             ilv = "LIVE" in rz
@@ -630,19 +630,33 @@ def manage_bankroll(df_all):
             if mn in jau:
                 continue
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
-            if pm >= 62.0 or ilv:
-                saug.append((pm + (5 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, False))
-            if km >= 2.05 and pm >= 38.0:
-                rsk.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, True))
-
-        saug.sort(key=lambda x: x[0], reverse=True)
-        rsk.sort(key=lambda x: x[0], reverse=True)
-        for _, mn, pn, kv, dv, lvf, rkf in (saug[:6] + rsk[:2]):
-            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 8 or mn in jau or float(st["bankroll"]) < 12.0:
+            if km < 1.38 or km > 4.60:
                 continue
-            sm = round(min(float(st["bankroll"]), 14.0 if rkf else 32.0), 0)
-            st["bankroll"] = round(float(st["bankroll"]) - sm, 2)
-            tg = "\U0001F525 AI RIZIKA" if rkf else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI")
+            ev_score = (pm / 100.0) * km
+            if 1.38 <= km < 1.95 and pm >= 54.0:
+                core_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
+            elif 1.95 <= km < 2.65 and pm >= 38.0:
+                mid_v.append((ev_score + (0.03 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
+            elif 2.65 <= km <= 4.60 and pm >= 24.0:
+                high_r.append((ev_score, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "HIGH"))
+
+        core_v.sort(key=lambda x: x[0], reverse=True)
+        mid_v.sort(key=lambda x: x[0], reverse=True)
+        high_r.sort(key=lambda x: x[0], reverse=True)
+        for ev_s, mn, pn, kv, dv, lvf, tier in (core_v[:4] + mid_v[:2] + high_r[:2]):
+            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 8 or mn in jau or float(st["bankroll"]) < 10.0:
+                continue
+            bk_now = float(st["bankroll"])
+            if tier == "CORE":
+                sm = round(min(bk_now, max(22.0, min(45.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12)))), 0)
+                tg = "\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"
+            elif tier == "MID":
+                sm = round(min(bk_now, max(16.0, min(30.0, bk_now * 0.025))), 0)
+                tg = "\U0001F3AF AI SMART"
+            else:
+                sm = round(min(bk_now, max(10.0, min(18.0, bk_now * 0.015))), 0)
+                tg = "\U0001F525 AI RIZIKA"
+            st["bankroll"] = round(bk_now - sm, 2)
             st["bets"].insert(0, {
                 "id": f"ai_{int(time.time())}_{len(st['bets'])}",
                 "d": dv,
