@@ -1527,6 +1527,8 @@ def run_cycle(opened):
     opt_s = "".join([f"<option value='{html.escape(x, quote=True)}'>{html.escape(x)}</option>" for x in sorted(sal_set, key=lambda v: v.lower())])
     opt_l = "".join([f"<option value='{html.escape(str(x), quote=True)}'>{html.escape(str(x))}</option>" for x in sorted(set(df["Lyga"]), key=lambda v: str(v).lower())])
 
+    wc = sum(1 for hr in hist_list if hr.get("Statusas") == "Laimeta")
+    lc = sum(1 for hr in hist_list if hr.get("Statusas") == "Pralaimeta")
     h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
     h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
     h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
