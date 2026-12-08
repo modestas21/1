@@ -1078,7 +1078,7 @@ function silentRefresh(){
     let newWrap=doc.getElementById('mainTblWrap'),oldWrap=document.getElementById('mainTblWrap');
     if(newWrap&&oldWrap){oldWrap.innerHTML=newWrap.innerHTML;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
-    if(nh&&oh)oh.innerHTML=nh.innerHTML;
+    if(nh&&oh){oh.innerHTML=nh.innerHTML;if(activeHistDay!=='ALL'){let b=oh.querySelector('.day-btn[data-day="'+activeHistDay+'"]');filterHistDay(activeHistDay,b);}}
     let nb=doc.getElementById('histBtn'),ob=document.getElementById('histBtn');
     if(nb&&ob)ob.innerHTML=nb.innerHTML;
     let nm=doc.getElementById('mainHdr'),om=document.getElementById('mainHdr');
@@ -1117,7 +1117,9 @@ function moveTip(evt){
   if(y+150>window.innerHeight)y=evt.clientY-140;
   tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';
 }
+let activeHistDay="ALL";
 function filterHistDay(dayStr,btn){
+  activeHistDay=dayStr;
   document.querySelectorAll('.day-btn').forEach(b=>{b.style.outline='none';b.style.borderColor='#334155';});
   if(btn){btn.style.outline='2px solid #38bdf8';btn.style.borderColor='#38bdf8';}
   let w=0,l=0,net=0,stk=0;
@@ -1543,7 +1545,7 @@ def run_cycle(opened):
     # Kaupiamojo pelno SVG grafikas + balta issokanti lentele ant kiekvieno tasko
     settled_chrono = [b for b in reversed(ai_st.get("bets", [])) if b.get("st") in ("Laimeta", "Pralaimeta", "Grazinta")]
     pts_data = [{"dt": "Pradzia", "match": "Pradinis balansas", "pick": "Startas (1000.00 EUR)", "delta": 0.0, "bal": 0.0, "day": ""}]
-    daily_pnl = {}
+    daily_pnl = {today_str: 0.0}
     cur_v = 0.0
     for b in settled_chrono:
         d_day = str(b.get("d", ""))[:10] or "Kita"
