@@ -172,6 +172,12 @@ def load_history_stats():
             for lg, g in bg.groupby("Lyga"):
                 if len(g) >= 2:
                     kor[lg] = max(-0.07, min(0.06, ((len(g[g["Statusas"] == "Laimeta"]) / len(g)) - 0.52) * 0.25))
+            bad_leagues = set()
+            for lg, g in bg.groupby("Lyga"):
+                wr = len(g[g["Statusas"] == "Laimeta"]) / len(g)
+                if len(g) >= 2 and wr < 0.35:
+                    bad_leagues.add(str(lg))
+            kor["__banned__"] = bad_leagues
             return kor, f"AI Savianalize: Patikrinta {v} macu. Tikslumas: {round((w / v) * 100, 1)}% ({w}/{v})"
     except Exception:
         pass
@@ -776,11 +782,33 @@ def manage_bankroll(df_all):
                     core_v.append((1.12, mn, f"1X - {hm_n} arba Lyg. (Comeback)", 1.85, str(r["Data (LT)"]), True, "COMEBACK"))
             except Exception:
                 pass
+        banned_lgs = set()
+        if os.path.exists(HISTORY_FILE):
+            try:
+                _hdf = pd.read_csv(HISTORY_FILE)
+                _bg = _hdf[_hdf["Statusas"].isin(["Laimeta", "Pralaimeta"])]
+                for _lg, _g in _bg.groupby("Lyga"):
+                    if len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.35:
+                        banned_lgs.add(str(_lg))
+            except Exception:
+                pass
+
         for _, r in df_all.iterrows():
             rz = str(r["Rezultatas"])
             ilv = "LIVE" in rz
             if (rz not in ("Dar ne\u012fvyko", "Dar ne\u012fvyko") and not ilv) or not is_within_12h(r["Data (LT)"]):
                 continue
+            lg_now = str(r.get("Lyga", ""))
+            if lg_now in banned_lgs:
+                continue
+            has_real_odds = bool(r.get("_has_odds", False))
+            if not has_real_odds and not ilv:
+                continue
+            sp_now = str(r.get("_sport", "Football"))
+            st_pick = str(r.get("Statymas", ""))
+            if sp_now == "Basketball":
+                if st_pick.startswith("2 -") or not any(k in lg_now.lower() for k in ("eurolyg", "euroleague", "nba", "acb", "fiba")):
+                    continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
@@ -803,7 +831,7 @@ def manage_bankroll(df_all):
                 continue
             bk_now = float(st["bankroll"])
             if tier == "CORE":
-                sm = round(min(bk_now, max(22.0, min(45.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12)))), 0)
+                sm = round(min(bk_now, max(18.0, min(30.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12)))), 0)
                 tg = "\u26a1 LIVE SNIPER" if tier == "SNIPER" else ("\U0001F504 COMEBACK" if tier == "COMEBACK" else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"))
             elif tier == "MID":
                 sm = round(min(bk_now, max(16.0, min(30.0, bk_now * 0.025))), 0)
