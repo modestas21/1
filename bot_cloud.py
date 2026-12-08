@@ -1079,7 +1079,33 @@ function silentRefresh(){
   }).catch(()=>{location.reload();});
 }
 rM();apA();
-</script></body></html>"""
+</script><div id="chartTip" style="display:none;position:fixed;z-index:99999;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 13px;box-shadow:0 12px 28px rgba(0,0,0,0.45);font-size:12px;line-height:1.45;pointer-events:none;min-width:210px;max-width:290px"></div>
+<script>
+function showTip(evt,el){
+  let tip=document.getElementById('chartTip');if(!tip)return;
+  let d=el.dataset;
+  let dClr=Number(d.delta)>=0?'#16a34a':'#dc2626';
+  let bClr=Number(d.bal)>=0?'#16a34a':'#dc2626';
+  let dayClr=Number(d.dayv)>=0?'#16a34a':'#dc2626';
+  tip.innerHTML='<div style="font-size:10.5px;color:#64748b;font-weight:700;margin-bottom:2px">'+d.dt+'</div>'
+    +'<div style="font-weight:800;color:#0f172a;font-size:12.5px;margin-bottom:4px">'+d.match+'</div>'
+    +'<div style="color:#334155;font-size:11.5px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e2e8f0">'+d.pick+'</div>'
+    +'<div style="display:flex;justify-content:space-between"><span>Statymo pokytis:</span><b style="color:'+dClr+'">'+(Number(d.delta)>=0?'+':'')+Number(d.delta).toFixed(2)+' &#8364;</b></div>'
+    +'<div style="display:flex;justify-content:space-between"><span>Tos dienos (+/-):</span><b style="color:'+dayClr+'">'+(Number(d.dayv)>=0?'+':'')+Number(d.dayv).toFixed(2)+' &#8364;</b></div>'
+    +'<div style="display:flex;justify-content:space-between;margin-top:3px;padding-top:3px;border-top:1px dashed #cbd5e1"><span>Bendras balansas:</span><b style="color:'+bClr+'">'+(Number(d.bal)>=0?'+':'')+Number(d.bal).toFixed(2)+' &#8364;</b></div>';
+  tip.style.display='block';
+  moveTip(evt);
+}
+function moveTip(evt){
+  let tip=document.getElementById('chartTip');if(!tip||tip.style.display==='none')return;
+  let x=evt.clientX+14,y=evt.clientY-16;
+  if(x+260>window.innerWidth)x=evt.clientX-250;
+  if(y+150>window.innerHeight)y=evt.clientY-140;
+  tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';
+}
+function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.display='none';}
+</script>
+</body></html>"""
 
 
 def run_cycle(opened):
@@ -1469,10 +1495,9 @@ def run_cycle(opened):
     h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
     h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
     h_clr = "#4ade80" if h_net > 0 else ("#f87171" if h_net < 0 else "#94a3b8")
-    # Kaupiamojo pelno SVG grafikas + dienos pliuso/minuso (+/- EUR) suvestine
+    # Kaupiamojo pelno SVG grafikas + balta issokanti lentele ant kiekvieno tasko
     settled_chrono = [b for b in reversed(ai_st.get("bets", [])) if b.get("st") in ("Laimeta", "Pralaimeta", "Grazinta")]
-    pts_val = [0.0]
-    pts_lbl = ["Pradzia"]
+    pts_data = [{"dt": "Pradzia", "match": "Pradinis balansas", "pick": "Startas (1000.00 EUR)", "delta": 0.0, "bal": 0.0, "day": ""}]
     daily_pnl = {}
     cur_v = 0.0
     for b in settled_chrono:
@@ -1484,8 +1509,14 @@ def run_cycle(opened):
             delta = -float(b["s"])
         cur_v = round(cur_v + delta, 2)
         daily_pnl[d_day] = round(daily_pnl.get(d_day, 0.0) + delta, 2)
-        pts_val.append(cur_v)
-        pts_lbl.append(f"{d_day[5:]} | {str(b.get('m', ''))[:22]} ({delta:+.2f} EUR)")
+        pts_data.append({
+            "dt": str(b.get("d", "")),
+            "match": str(b.get("m", "")).split("|")[-1].strip(),
+            "pick": f"{b.get('p', '')} (@{b.get('o', '')})",
+            "delta": round(delta, 2),
+            "bal": cur_v,
+            "day": d_day,
+        })
 
     daily_badges = " &nbsp;|&nbsp; ".join(
         f"<span style='background:#0f172a;padding:2px 7px;border-radius:5px;border:1px solid #1e293b'>"
@@ -1494,31 +1525,40 @@ def run_cycle(opened):
     )
 
     svg_chart = ""
-    if len(pts_val) >= 2:
+    if len(pts_data) >= 2:
         W, H, PAD = 780, 145, 22
-        mn_v, mx_v = min(pts_val + [0.0]), max(pts_val + [0.0])
+        vals = [p["bal"] for p in pts_data]
+        mn_v, mx_v = min(vals + [0.0]), max(vals + [0.0])
         span = max(10.0, mx_v - mn_v)
         coords = []
-        for idx_p, val_p in enumerate(pts_val):
-            px = PAD + (idx_p / (len(pts_val) - 1)) * (W - 2 * PAD)
-            py = PAD + ((mx_v - val_p) / span) * (H - 2 * PAD)
-            coords.append((round(px, 1), round(py, 1), val_p, pts_lbl[idx_p]))
+        for idx_p, item in enumerate(pts_data):
+            px = PAD + (idx_p / (len(pts_data) - 1)) * (W - 2 * PAD)
+            py = PAD + ((mx_v - item["bal"]) / span) * (H - 2 * PAD)
+            coords.append((round(px, 1), round(py, 1), item))
         y0 = round(PAD + ((mx_v - 0.0) / span) * (H - 2 * PAD), 1)
-        poly_pts = " ".join(f"{x},{y}" for x, y, _, _ in coords)
+        poly_pts = " ".join(f"{x},{y}" for x, y, _ in coords)
         area_pts = f"{coords[0][0]},{y0} " + poly_pts + f" {coords[-1][0]},{y0}"
-        line_clr = "#4ade80" if pts_val[-1] >= 0 else "#f87171"
-        fill_clr = "rgba(74,222,128,0.14)" if pts_val[-1] >= 0 else "rgba(248,113,113,0.14)"
+        line_clr = "#4ade80" if vals[-1] >= 0 else "#f87171"
+        fill_clr = "rgba(74,222,128,0.14)" if vals[-1] >= 0 else "rgba(248,113,113,0.14)"
         dots = ""
-        for i, (x, y, v, lb) in enumerate(coords):
-            dots += f"<circle cx='{x}' cy='{y}' r='3.2' fill='{line_clr}'><title>{html.escape(lb)} -> Balansas: {v:+.2f} EUR</title></circle>"
+        for i, (x, y, it) in enumerate(coords):
+            d_val = daily_pnl.get(it["day"], 0.0)
+            p_clr = "#4ade80" if it["delta"] >= 0 else "#f87171"
+            dots += (
+                f"<circle cx='{x}' cy='{y}' r='4.5' fill='{p_clr}' stroke='#ffffff' stroke-width='1.5' style='cursor:pointer' "
+                f"data-dt='{html.escape(it['dt'], quote=True)}' data-match='{html.escape(it['match'], quote=True)}' "
+                f"data-pick='{html.escape(it['pick'], quote=True)}' data-delta='{it['delta']}' "
+                f"data-dayv='{d_val}' data-bal='{it['bal']}' "
+                f"onmouseenter='showTip(event,this)' onmousemove='moveTip(event)' onmouseleave='hideTip()' onclick='showTip(event,this)'/>"
+            )
             if i == len(coords) - 1 or (i > 0 and i % max(1, len(coords) // 6) == 0):
-                t_clr = "#4ade80" if v >= 0 else "#f87171"
-                dots += f"<text x='{x}' y='{max(11, y - 6)}' fill='{t_clr}' font-size='9.5' font-weight='700' text-anchor='middle'>{v:+.1f}&#8364;</text>"
+                t_clr = "#4ade80" if it["bal"] >= 0 else "#f87171"
+                dots += f"<text x='{x}' y='{max(11, y - 8)}' fill='{t_clr}' font-size='9.5' font-weight='700' text-anchor='middle' style='pointer-events:none'>{it['bal']:+.1f}&#8364;</text>"
         svg_chart = (
             f"<div style='background:#080c14;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;margin-bottom:8px'>"
             f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1;margin-bottom:6px'>"
             f"<span>&#128202; <b>Dienos rezultatai:</b> {daily_badges}</span>"
-            f"<span style='color:#94a3b8'>Min: <b style='color:#f87171'>{min(pts_val):+.2f} &#8364;</b> | Max: <b style='color:#4ade80'>{max(pts_val):+.2f} &#8364;</b></span></div>"
+            f"<span style='color:#94a3b8'>Min: <b style='color:#f87171'>{min(vals):+.2f} &#8364;</b> | Max: <b style='color:#4ade80'>{max(vals):+.2f} &#8364;</b></span></div>"
             f"<svg viewBox='0 0 {W} {H}' style='width:100%;height:135px;display:block'>"
             f"<line x1='{PAD}' y1='{y0}' x2='{W-PAD}' y2='{y0}' stroke='#334155' stroke-dasharray='4,4' stroke-width='1'/>"
             f"<polygon points='{area_pts}' fill='{fill_clr}'/>"
