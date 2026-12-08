@@ -492,7 +492,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
 
     nr = home.split()[-1].lower() if len(home.split()[-1]) > 3 else home.lower()
     sr = away.split()[-1].lower() if len(away.split()[-1]) > 3 else away.lower()
-    sm_info = next((t[:80] for t in sm_list if nr in t.lower() or sr in t.lower()), f"AI Nuosprendis ({bk_src}): Prognoze {xg_h}:{xg_a} | {ou_txt}" if sport == "Basketball" else "-")
+    sm_info = next((t[:80] for t in sm_list if nr in t.lower() or sr in t.lower()), "-")
 
     if status == "post":
         tk = "1" if hs > as_ else ("2" if as_ > hs else "X")
@@ -754,7 +754,12 @@ def manage_bankroll(df_all):
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
-    if len(akt) < 16 and float(st["bankroll"]) >= 10.0:
+    today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
+    today_net = sum(
+        (float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
+        for b in st.get("bets", []) if str(b.get("d", "")).startswith(today_d)
+    )
+    if len(akt) < 16 and float(st["bankroll"]) >= 10.0 and -80.0 < today_net < 120.0:
         # Strategija A: 2-Fold Saugus Ekspresas is 2 geriausiu GREEN macu (@1.30 - @1.58)
         has_combo = any(b.get("st") == "Laukiama" and b.get("combo") for b in st["bets"])
         if not has_combo and float(st["bankroll"]) >= 25.0:
@@ -883,9 +888,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 button{font-weight:600;border-radius:7px;border:1px solid #263147;padding:6px 11px;cursor:pointer;background:#141c2b;color:#cbd5e1;font-size:12px}button:hover{background:#1e293b;color:#fff}
 input,select{border-radius:6px;border:1px solid #263147;background:#080c14;color:#e2e8f0;padding:5px 8px;font-size:12px}
 @keyframes rPulse{0%,100%{background-color:#1c0d12}50%{background-color:#2b121a}}.risky-glow,table.mt td[style*='#241015']{animation:rPulse 2.5s infinite ease-in-out!important;color:#fca5a5!important}
-table.mt{width:100%;background:#0d121c!important;color:#cbd5e1!important;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #1a2234;font-size:11.5px}
+table.mt{width:100%;background:#0d121c!important;color:#cbd5e1!important;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #1a2234;font-size:12.5px}
 table.mt th{background:#090d14!important;color:#38bdf8!important;padding:9px 6px!important;text-align:left;font-size:11px;text-transform:uppercase;border-bottom:1px solid #1a2234!important}
-table.mt td{padding:7px 6px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
+table.mt td{padding:9px 8px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
 @media(max-width:768px){table.mt{display:block;overflow-x:auto;white-space:nowrap}}
 </style></head><body>
 <div id="guestLock" style="position:fixed;inset:0;background:#070a10;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px">
@@ -911,7 +916,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
-  <button id="adminBtn" onclick="toggleAdmin()" style="margin-left:auto;background:#b45309">&#128274; Admin (Statyti)</button>
+  <div style="margin-left:auto;display:flex;gap:6px"><button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button><button id="adminBtn" onclick="toggleAdmin()" style="background:#b45309">&#128274; Admin (Statyti)</button></div>
 </div>
 <div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
   <div style="display:flex;justify-content:space-between;align-items:center">
@@ -948,8 +953,8 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
 </div>
 <div class="card" style="padding:0;overflow:hidden;border:1px solid #1e293b">
   <div onclick="togMain()" style="cursor:pointer;background:#0f172a;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b">
-    <span id="mainHdr" style="font-weight:700;color:#38bdf8;font-size:13px">&#128202; VISI DIENOS MA&#268;AI (__COUNT__) &mdash; <span style="font-weight:400;color:#94a3b8;font-size:11.5px">__AI_STATUS__ | __UPDATED__</span></span>
-    <span id="togMainIcon" style="background:#1e293b;color:#e2e8f0;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600">&#9660; Suskleisti</span>
+    <span id="mainHdr" style="font-weight:700;color:#38bdf8;font-size:13px">&#128202; VISI DIENOS MA&#268;AI (__COUNT__) &mdash; <span style="font-weight:400;color:#94a3b8;font-size:12.5px">__AI_STATUS__ | __UPDATED__</span></span>
+    <span id="togMainIcon" style="background:#1e293b;color:#e2e8f0;padding:4px 10px;border-radius:6px;font-size:12.5px;font-weight:600">&#9660; Suskleisti</span>
   </div>
   <div id="mainTblWrap" style="padding:8px">__MAIN_TABLE__</div>
 </div>
@@ -957,6 +962,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
 <script>
 const PIN='9999',KM='b_m_v5';
 let AI=JSON.parse(document.getElementById('aiData').textContent),tg='ALL',matchCnt=__COUNT__;
+function lockGuest(){localStorage.removeItem('guest_ok');document.getElementById('guestLock').style.display='flex';}
 function isA(){return localStorage.getItem('adm')==='1'}
 function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
 function apA(){let a=isA();document.getElementById('adminBtn').innerText=a?'\U0001F513 Admin Aktyvus':'\U0001F512 Admin (Statyti)';document.querySelectorAll('table.mt tr').forEach(r=>{if(r.children.length)r.lastElementChild.style.display=a?'':'none'})}
@@ -978,8 +984,8 @@ function settleLocalBets(){
   let l=JSON.parse(localStorage.getItem(KM)||'[]'),chg=false,rmap={};
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td');
-    if(tds.length>=14){
-      let mn=tds[4].innerText.split('|').pop().trim(),res=tds[13].innerText.trim();
+    if(tds.length>=10){
+      let mn=tds[4].innerText.split('|').pop().trim(),res=tds[9].innerText.trim();
       rmap[mn]=res;
     }
   });
@@ -1056,7 +1062,7 @@ function apF(){
     let riz=tds.length>2?tds[2].innerText:'';
     let lg=tds.length>3?tds[3].innerText.toLowerCase():'';
     let mt=tds.length>4?tds[4].innerText.toLowerCase():'';
-    let res=tds.length>13?tds[13].innerText:'';
+    let res=tds.length>9?tds[9].innerText:'';
     let okTag=(tg==='ALL')
       ||(tg==='FUTBOLAS'&&sp.includes('futbol'))
       ||(tg==='KREPSINIS'&&sp.includes('krep'))
@@ -1124,7 +1130,7 @@ function showTip(evt,el){
   let dayClr=Number(d.dayv)>=0?'#16a34a':'#dc2626';
   tip.innerHTML='<div style="font-size:10.5px;color:#64748b;font-weight:700;margin-bottom:2px">'+d.dt+'</div>'
     +'<div style="font-weight:800;color:#0f172a;font-size:12.5px;margin-bottom:4px">'+d.match+'</div>'
-    +'<div style="color:#334155;font-size:11.5px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e2e8f0">'+d.pick+'</div>'
+    +'<div style="color:#334155;font-size:12.5px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e2e8f0">'+d.pick+'</div>'
     +'<div style="display:flex;justify-content:space-between"><span>Statymo pokytis:</span><b style="color:'+dClr+'">'+(Number(d.delta)>=0?'+':'')+Number(d.delta).toFixed(2)+' &#8364;</b></div>'
     +'<div style="display:flex;justify-content:space-between"><span>Tos dienos (+/-):</span><b style="color:'+dayClr+'">'+(Number(d.dayv)>=0?'+':'')+Number(d.dayv).toFixed(2)+' &#8364;</b></div>'
     +'<div style="display:flex;justify-content:space-between;margin-top:3px;padding-top:3px;border-top:1px dashed #cbd5e1"><span>Bendras balansas:</span><b style="color:'+bClr+'">'+(Number(d.bal)>=0?'+':'')+Number(d.bal).toFixed(2)+' &#8364;</b></div>';
@@ -1469,7 +1475,7 @@ def run_cycle(opened):
 
     df["_ord"] = df["_status"].map({"in": 0, "pre": 1, "post": 2}).fillna(1)
     df["_prob"] = pd.to_numeric(df["Tikimybe_%"], errors="coerce").fillna(0.0)
-    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport"]).reset_index(drop=True)
+    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport", "Geriausia Pasiula", "BTTS", "xG (Ivarciai)"], errors="ignore").reset_index(drop=True)
     df.index += 1
 
     df["Mano Statymas"] = [
@@ -1631,7 +1637,7 @@ def run_cycle(opened):
                 dots += f"<text x='{x}' y='{max(11, y - 8)}' fill='{t_clr}' font-size='9.5' font-weight='700' text-anchor='middle' style='pointer-events:none'>{it['bal']:+.1f}&#8364;</text>"
         svg_chart = (
             f"<div style='background:#080c14;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;margin-bottom:8px'>"
-            f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1;margin-bottom:6px'>"
+            f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;color:#cbd5e1;margin-bottom:6px'>"
             f"<span>&#128202; <b>Dienos rezultatai:</b> {daily_badges}</span>"
             f"<span style='color:#94a3b8'>Min: <b style='color:#f87171'>{min(vals):+.2f} &#8364;</b> | Max: <b style='color:#4ade80'>{max(vals):+.2f} &#8364;</b></span></div>"
             f"<svg viewBox='0 0 {W} {H}' style='width:100%;height:135px;display:block'>"
@@ -1640,6 +1646,35 @@ def run_cycle(opened):
             f"<polyline fill='none' stroke='{line_clr}' stroke-width='2.4' stroke-linejoin='round' points='{poly_pts}'/>"
             f"{dots}</svg></div>"
         )
+
+    # Strategiju pelningumo suvestine
+    strat_stats = {}
+    for b in settled_chrono:
+        pk_s = str(b.get("p", ""))
+        if "EKSPRESAS" in pk_s: s_name = "?? Ekspresas"
+        elif "SNIPER" in pk_s: s_name = "? Live Sniper"
+        elif "COMEBACK" in pk_s: s_name = "?? Comeback"
+        elif "DNB" in pk_s: s_name = "??? DNB Smart"
+        elif "RIZIKA" in pk_s: s_name = "?? AI Rizika"
+        elif "LIVE" in pk_s: s_name = "?? AI Live"
+        else: s_name = "?? AI Value"
+        rec = strat_stats.setdefault(s_name, [0, 0, 0.0])
+        if b.get("st") == "Laimeta":
+            rec[0] += 1
+            rec[2] += (float(b["w"]) - float(b["s"]))
+        elif b.get("st") == "Pralaimeta":
+            rec[1] += 1
+            rec[2] -= float(b["s"])
+
+    strat_html = ""
+    if strat_stats:
+        cards = "".join(
+            f"<span style='background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:3px 8px;font-size:11px'>"
+            f"{k}: <b style='color:#38bdf8'>{v[0]}W/{v[1]}L</b> "
+            f"(<b style='color:{('#4ade80' if v[2] >= 0 else '#f87171')}'>{v[2]:+.2f}&#8364;</b>)</span>"
+            for k, v in sorted(strat_stats.items(), key=lambda x: x[1][2], reverse=True)
+        )
+        strat_html = f"<div style='display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px'>{cards}</div>"
 
     h_sum = (
         svg_chart + f"<div id='histSum' style='padding:6px 10px;margin-bottom:6px;background:#090d14;border:1px solid #1e293b;border-radius:6px;font-weight:700;font-size:12.5px'>"
