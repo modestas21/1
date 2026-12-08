@@ -111,6 +111,15 @@ def to_lt_dt(raw_dt, fallback_str):
         return s[:16].replace("T", " ") if len(s) >= 16 else fallback_str
 
 
+def match_key(dt_str, home, away):
+    h_l, a_l = str(home).lower(), str(away).lower()
+    age = "u19" if ("u19" in h_l or "u21" in h_l or "u23" in h_l or "(w)" in h_l) else "main"
+    syn = {"psg": "paris", "saintgermain": "paris", "utd": "united", "munchen": "bayern", "munich": "bayern", "internazionale": "inter"}
+    def root(t):
+        toks = [syn.get(w, w) for w in norm_team(t).split() if len(w) > 1]
+        return toks[0] if toks else ""
+    return (str(dt_str)[:10], age, root(home), root(away))
+
 def norm_team(name):
     s = re.sub(r"[^a-z0-9\s]", "", str(name).lower())
     drop = {"fc", "cf", "sc", "ac", "afc", "fk", "sk", "bk", "cd", "ud", "sd", "rc", "as", "ss", "us"}
@@ -711,7 +720,7 @@ def manage_bankroll(df_all):
                 pass
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
-    jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
+    jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     if len(akt) < 16 and float(st["bankroll"]) >= 10.0:
         # Strategija A: 2-Fold Saugus Ekspresas is 2 geriausiu GREEN macu (@1.30 - @1.58)
         has_combo = any(b.get("st") == "Laukiama" and b.get("combo") for b in st["bets"])
@@ -753,7 +762,7 @@ def manage_bankroll(df_all):
             if "LIVE" not in rz or "[" not in rz:
                 continue
             mn = str(r["Rungtynes"]).split("|")[-1].strip()
-            if mn in jau:
+            if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
             try:
                 m_min = re.search(r"LIVE [(]([0-9]+)", rz)
@@ -774,7 +783,7 @@ def manage_bankroll(df_all):
             if (rz != "Dar neivyko" and not ilv) or not is_within_12h(r["Data (LT)"]):
                 continue
             mn = str(r["Rungtynes"]).split("|")[-1].strip()
-            if mn in jau:
+            if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
             if km < 1.38 or km > 4.60:
@@ -816,7 +825,7 @@ def manage_bankroll(df_all):
                 "st": "Laukiama",
                 "rt": f"{tg} pastate..."
             })
-            jau.add(mn)
+            jau.add(mn); jau.add(match_key(dv, *(mn.split(" vs ") + ["", ""])[:2]))
 
     with open(BANKROLL_FILE, "w", encoding="utf-8") as f:
         json.dump(st, f, ensure_ascii=False, indent=2)
@@ -1333,8 +1342,7 @@ def run_cycle(opened):
     # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
     dedup = {}
     for r in raw_rows:
-        tag_age = "u19" if ("u19" in r["_home"].lower() or "u21" in r["_home"].lower() or "(w)" in r["_home"].lower()) else "main"
-        key = (r["Data (LT)"][:10], tag_age, (norm_team(r["_home"]).split() or [""])[0], (norm_team(r["_away"]).split() or [""])[0])
+        key = match_key(r["Data (LT)"], r["_home"], r["_away"])
         prio = (2 if r["_status"] == "in" else (1 if r["_status"] == "post" else 0), 1 if r["_has_odds"] else 0)
         if key not in dedup or prio > dedup[key][0]:
             dedup[key] = (prio, r)
