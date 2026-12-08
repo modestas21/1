@@ -652,7 +652,7 @@ def get_pick_type_multipliers():
         for k, arr in buckets.items():
             if len(arr) >= 3:
                 wr = sum(arr) / len(arr)
-                mults[k] = 1.22 if wr >= 0.65 else (0.72 if wr < 0.42 else 1.0)
+                mults[k] = 1.25 if wr >= 0.65 else (0.60 if wr < 0.52 else 1.0)
     except Exception:
         pass
     return mults
@@ -944,7 +944,7 @@ def manage_bankroll(df_all):
                 _hdf = pd.read_csv(HISTORY_FILE)
                 _bg = _hdf[_hdf["Statusas"].isin(["Laimeta", "Pralaimeta"])]
                 for _lg, _g in _bg.groupby("Lyga"):
-                    if len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.50:
+                    if len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.55:
                         banned_lgs.add(str(_lg))
             except Exception:
                 pass
@@ -962,9 +962,8 @@ def manage_bankroll(df_all):
                 continue
             sp_now = str(r.get("_sport", "Football"))
             st_pick = str(r.get("Statymas", ""))
-            if sp_now == "Basketball":
-                if st_pick.startswith("2 -") or not any(k in lg_now.lower() for k in ("eurolyg", "euroleague", "nba", "acb", "fiba")):
-                    continue
+            if sp_now == "Basketball" and pm < 64.0:
+                continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
@@ -976,9 +975,9 @@ def manage_bankroll(df_all):
             ev_score = ((pm / 100.0) * km) + (0.08 if _drop_pct >= 8.0 else 0.0) + (0.05 if lg_now in hot_lgs else 0.0)
             if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
                 r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
-            if 1.38 <= km <= 1.88 and pm >= 60.0 and (not ilv or pm >= 72.0):
-                core_v.append((ev_score + (0.05 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
-            elif 1.88 < km <= 2.25 and pm >= 54.0:
+            if 1.36 <= km <= 1.85 and pm >= 62.0 and (not ilv or pm >= 74.0):
+                core_v.append((ev_score + (0.06 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
+            elif 1.85 < km <= 2.15 and pm >= 57.0 and ("1X" in st_pick or "X2" in st_pick or "DNB" in st_pick or "OVER" in st_pick or "UNDER" in st_pick or st_pick.startswith("1 -")):
                 mid_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
 
         core_v.sort(key=lambda x: x[0], reverse=True)
