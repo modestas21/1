@@ -525,7 +525,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
     try:
         dt_obj = datetime.strptime(str(dt_lt)[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
         if status == "pre" and (datetime.now(LT_TZ) - dt_obj).total_seconds() > 7200:
-            res_txt = "Baigta"
+            rez_txt = "Baigta"
     except Exception:
         pass
     kof = round(max(1.36, min(9.50, float(kof))), 2)
@@ -1648,13 +1648,13 @@ def run_cycle(opened):
     strat_stats = {}
     for b in settled_chrono:
         pk_s = str(b.get("p", ""))
-        if "EKSPRESAS" in pk_s: s_name = "?? Ekspresas"
-        elif "SNIPER" in pk_s: s_name = "? Live Sniper"
-        elif "COMEBACK" in pk_s: s_name = "?? Comeback"
-        elif "DNB" in pk_s: s_name = "??? DNB Smart"
-        elif "RIZIKA" in pk_s: s_name = "?? AI Rizika"
-        elif "LIVE" in pk_s: s_name = "?? AI Live"
-        else: s_name = "?? AI Value"
+        if "EKSPRESAS" in pk_s: s_name = "\U0001f517 Ekspresas"
+        elif "SNIPER" in pk_s: s_name = "\u26a1 Live Sniper"
+        elif "COMEBACK" in pk_s: s_name = "\U0001f504 Comeback"
+        elif "DNB" in pk_s: s_name = "\U0001f6e1\ufe0f DNB Smart"
+        elif "RIZIKA" in pk_s: s_name = "\U0001f525 AI Rizika"
+        elif "LIVE" in pk_s: s_name = "\U0001f534 AI Live"
+        else: s_name = "\U0001f916 AI Value"
         rec = strat_stats.setdefault(s_name, [0, 0, 0.0])
         if b.get("st") == "Laimeta":
             rec[0] += 1
