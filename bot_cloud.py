@@ -788,7 +788,7 @@ def manage_bankroll(df_all):
                     "d": l1[4],
                     "m": f"{l1[1]} + {l2[1]}",
                     "p": f"\U0001F517 EKSPRESAS (2x): {l1[2]} + {l2[2]}",
-                    "o": c_odd,
+                    "sp": "\u26bd Futbolas", "o": c_odd,
                     "s": sm_c,
                     "w": round(sm_c * c_odd, 2),
                     "st": "Laukiama",
@@ -861,7 +861,7 @@ def manage_bankroll(df_all):
                 "d": dv,
                 "m": mn,
                 "p": f"{tg}: {pn}",
-                "o": kv,
+                "sp": ("\U0001f3c0 Krep\u0161inis" if detect_sport(str(r.get("Lyga", "")), str(r.get("_sport", "Football"))) == "Basketball" else "\u26bd Futbolas"), "o": kv,
                 "s": sm,
                 "w": round(sm * kv, 2),
                 "st": "Laukiama",
@@ -1164,7 +1164,7 @@ function filterHistDay(dayStr,btn){
   document.querySelectorAll('#histBody tr').forEach(tr=>{
     let tds=tr.querySelectorAll('td');
     if(!tds.length)return;
-    let dt=tds[0].innerText.trim(),sp=tds[3].innerText,rt=tds[4].innerText,st=tds[5].innerText;
+    let dt=tds[0].innerText.trim(),sp=tds[4].innerText,rt=tds[5].innerText,st=tds[6].innerText;
     let show=(dayStr==='ALL')||dt.startsWith(dayStr);
     tr.style.display=show?'':'none';
     if(show){
