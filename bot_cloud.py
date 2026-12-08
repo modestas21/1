@@ -732,13 +732,13 @@ def manage_bankroll(df_all):
         if not has_combo and float(st["bankroll"]) >= 25.0:
             g_legs = []
             for _, r in df_all.iterrows():
-                if str(r["Rezultatas"]) not in ("Dar ne\u012fvyko", "Dar ne\u012fvyko") or not is_within_12h(r["Data (LT)"]):
+                if str(r["Rezultatas"]) not in ("Dar ne\u012fvyko", "Dar ne\u012fvyko") or not is_within_12h(r["Data (LT)"]) or not bool(r.get("_has_odds", False)):
                     continue
                 mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
                 if mn in jau:
                     continue
                 pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
-                if 1.30 <= km <= 1.58 and pm >= 64.0:
+                if 1.32 <= km <= 1.62 and pm >= 66.0:
                     g_legs.append((pm, mn, str(r["Statymas"]), km, str(r["Data (LT)"])))
             g_legs.sort(key=lambda x: x[0], reverse=True)
             if len(g_legs) >= 2:
@@ -788,7 +788,7 @@ def manage_bankroll(df_all):
                 _hdf = pd.read_csv(HISTORY_FILE)
                 _bg = _hdf[_hdf["Statusas"].isin(["Laimeta", "Pralaimeta"])]
                 for _lg, _g in _bg.groupby("Lyga"):
-                    if len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.35:
+                    if len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.50:
                         banned_lgs.add(str(_lg))
             except Exception:
                 pass
@@ -816,12 +816,10 @@ def manage_bankroll(df_all):
             if km < 1.38 or km > 4.60:
                 continue
             ev_score = (pm / 100.0) * km
-            if 1.38 <= km < 1.95 and pm >= 54.0:
-                core_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
-            elif 1.95 <= km < 2.65 and pm >= 38.0:
-                mid_v.append((ev_score + (0.03 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
-            elif 2.65 <= km <= 4.60 and pm >= 24.0:
-                high_r.append((ev_score, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "HIGH"))
+            if 1.38 <= km <= 1.88 and pm >= 60.0:
+                core_v.append((ev_score + (0.05 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
+            elif 1.88 < km <= 2.25 and pm >= 54.0:
+                mid_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
 
         core_v.sort(key=lambda x: x[0], reverse=True)
         mid_v.sort(key=lambda x: x[0], reverse=True)
@@ -835,7 +833,7 @@ def manage_bankroll(df_all):
                 tg = "\u26a1 LIVE SNIPER" if tier == "SNIPER" else ("\U0001F504 COMEBACK" if tier == "COMEBACK" else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"))
             elif tier == "MID":
                 sm = round(min(bk_now, max(16.0, min(30.0, bk_now * 0.025))), 0)
-                if pn.startswith("1 - "): pn = "DNB " + pn
+                if pn.startswith("1 - ") or pn.startswith("2 - "): pn = "DNB " + pn
                 tg = "\U0001F6E1\ufe0f AI DNB SMART"
             else:
                 sm = round(min(bk_now, max(10.0, min(18.0, bk_now * 0.015))), 0)
