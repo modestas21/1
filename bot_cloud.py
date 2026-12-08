@@ -519,7 +519,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
             kof = round(max(1.08, 0.94 / sansas), 2)
             pav = f"2 - {away} (LIVE {hs}:{as_})"
     else:
-        rez_txt = "Dar neivyko"
+        rez_txt = "Dar ne?vyko"
 
     # Galutinis visos eilutes, datos ir koeficientu tikslumo patikrinimas
     try:
@@ -706,7 +706,7 @@ def manage_bankroll(df_all):
                     elif (datetime.now(LT_TZ) - dt_b).total_seconds() > 8100:
                         b["st"] = "Pralaimeta"
                         b["settled_ts"] = time.time()
-                        b["rt"] = f"Nera transliacijos (\u274c -{float(b['s']):.2f} \u20ac)"
+                        b["rt"] = f"N?ra transliacijos (\u274c -{float(b['s']):.2f} \u20ac)"
             except Exception:
                 pass
         elif b.get("st") == "Laukiama":
@@ -769,7 +769,7 @@ def manage_bankroll(df_all):
         if not has_combo and float(st["bankroll"]) >= 25.0:
             g_legs = []
             for _, r in df_all.iterrows():
-                if str(r["Rezultatas"]) != "Dar neivyko" or not is_within_12h(r["Data (LT)"]):
+                if str(r["Rezultatas"]) not in ("Dar neivyko", "Dar ne?vyko") or not is_within_12h(r["Data (LT)"]):
                     continue
                 mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
                 if mn in jau:
@@ -792,7 +792,7 @@ def manage_bankroll(df_all):
                     "s": sm_c,
                     "w": round(sm_c * c_odd, 2),
                     "st": "Laukiama",
-                    "rt": "Laukia 2 ivykiu...",
+                    "rt": "Laukia 2 ?vyki?...",
                     "combo": [{"m": l1[1], "p": l1[2]}, {"m": l2[1], "p": l2[2]}]
                 })
                 jau.add(l1[1]); jau.add(l2[1])
@@ -813,7 +813,7 @@ def manage_bankroll(df_all):
                 pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
                 if 70 <= cur_m <= 83 and abs(hg - ag) <= 1 and "OVER 2.5" in str(r["Over/Under 2.5"]):
                     nxt_line = (hg + ag) + 0.5
-                    core_v.append((1.15, mn, f"OVER {nxt_line} (Velyvas ivartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
+                    core_v.append((1.15, mn, f"OVER {nxt_line} (V?lyvas ?vartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
                 elif 12 <= cur_m <= 45 and hg == 0 and ag == 1 and pm >= 58.0:
                     hm_n = mn.split(" vs ")[0]
                     core_v.append((1.12, mn, f"1X - {hm_n} arba Lyg. (Comeback)", 1.85, str(r["Data (LT)"]), True, "COMEBACK"))
@@ -822,7 +822,7 @@ def manage_bankroll(df_all):
         for _, r in df_all.iterrows():
             rz = str(r["Rezultatas"])
             ilv = "LIVE" in rz
-            if (rz != "Dar neivyko" and not ilv) or not is_within_12h(r["Data (LT)"]):
+            if (rz not in ("Dar neivyko", "Dar ne?vyko") and not ilv) or not is_within_12h(r["Data (LT)"]):
                 continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
