@@ -1132,13 +1132,13 @@ function filterHistDay(dayStr,btn){
     if(show){
       let mStk=sp.match(/\|\s*([0-9.]+)\s*EUR/i);
       let sVal=mStk?parseFloat(mStk[1]):0;
-      if(st.includes('LAIM')){
+      if(st.includes('PRALAIM')){
+        l++;stk+=sVal;net-=sVal;
+      }else if(st.includes('LAIM')){
         w++;stk+=sVal;
         let mWin=rt.match(/\+([0-9.]+)/);
         let wVal=mWin?parseFloat(mWin[1]):sVal;
         net+=(wVal-sVal);
-      }else if(st.includes('PRALAIM')){
-        l++;stk+=sVal;net-=sVal;
       }
     }
   });
