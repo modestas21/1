@@ -1077,7 +1077,8 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b></span>
   __STREAK_BADGE__
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
-  <div style="margin-left:auto;display:flex;gap:6px"><button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
+  <div style="margin-left:auto;display:flex;gap:6px"><button id="sndBtn" onclick="toggleSound()" style="background:#1e293b;color:#94a3b8" title="Garso prane&#353;imai">&#128263; Garsas</button>
+    <button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
 </div>
 <div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
   <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1115,6 +1116,7 @@ __TOP3_BOX__
   <button id="histBtn" onclick="togH()" style="background:#6d28d9;margin-left:auto">&#128220; Istorija (__HIST_CNT__)</button>
 </div>
 <div id="hBox" class="card" style="display:none;border:2px solid #8b5cf6">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button onclick="exportHistCSV()" style="background:#0f766e;color:#ccfbf1;padding:4px 10px;font-size:11.5px">&#128229; Eksportuoti CSV</button></div>
   __HIST_SUM__
   <table style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Lyga</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Rezultatas</th><th style="padding:6px">Statusas</th></tr></thead><tbody id="histBody">__HIST_ROWS__</tbody></table>
 </div>
@@ -1298,7 +1300,7 @@ function silentRefresh(){
         let tds=tr.querySelectorAll('td');
         if(tds.length>=9){
           let k=tds[3].innerText.trim(),nv=tds[8].innerText.trim();
-          if(prevScores[k]&&prevScores[k]!==nv&&nv.includes(':')){tr.classList.add('goal-flash');setTimeout(()=>tr.classList.remove('goal-flash'),10000);}
+          if(prevScores[k]&&prevScores[k]!==nv&&nv.includes(':')){tr.classList.add('goal-flash');playBeep();setTimeout(()=>tr.classList.remove('goal-flash'),10000);}
         }
       });
     }
@@ -1315,9 +1317,46 @@ function silentRefresh(){
     if(iv&&oiv)oiv.innerHTML=iv.innerHTML;
     let ad=doc.getElementById('aiData');
     if(ad){try{AI=JSON.parse(ad.textContent);rM();}catch(e){}}
-    apA();apF();
+    applyPins();apA();apF();
   }).catch(()=>{location.reload();});
 }
+let sndOn=localStorage.getItem('bot_snd')==='1';
+function updateSndBtn(){let b=document.getElementById('sndBtn');if(b){b.innerHTML=sndOn?'&#128276; Garsas: &#302;J.':'&#128263; Garsas';b.style.color=sndOn?'#4ade80':'#94a3b8';}}
+function toggleSound(){sndOn=!sndOn;localStorage.setItem('bot_snd',sndOn?'1':'0');updateSndBtn();if(sndOn)playBeep();}
+function playBeep(){if(!sndOn)return;try{let ctx=new (window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=880;g.gain.value=0.08;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.16);}catch(e){}}
+function togglePin(ev,el){
+  ev.stopPropagation();
+  let td=el.closest('td'),k=td?td.dataset.mkey:'';if(!k)return;
+  let pins=JSON.parse(localStorage.getItem('pin_m')||'[]');
+  if(pins.includes(k))pins=pins.filter(x=>x!==k);else pins.push(k);
+  localStorage.setItem('pin_m',JSON.stringify(pins));
+  applyPins();
+}
+function applyPins(){
+  let pins=JSON.parse(localStorage.getItem('pin_m')||'[]');
+  let tb=document.querySelector('table.mt tbody');if(!tb)return;
+  let rows=Array.from(tb.querySelectorAll('tr'));
+  rows.forEach(tr=>{
+    let td=tr.querySelector('td[data-mkey]'),st=tr.querySelector('.pin-star');
+    if(!td||!st)return;
+    let isP=pins.includes(td.dataset.mkey);
+    st.innerHTML=isP?'&#11088;':'&#9734;';
+    st.style.color=isP?'#facc15':'#64748b';
+    tr.style.boxShadow=isP?'inset 3px 0 0 #facc15':'none';
+    if(isP)tb.prepend(tr);
+  });
+}
+function exportHistCSV(){
+  let csv=[];
+  document.querySelectorAll('#hBox table tr').forEach(tr=>{
+    if(tr.style.display==='none')return;
+    let cols=Array.from(tr.querySelectorAll('th,td')).map(c=>'"'+c.innerText.replace(/"/g,'""').trim()+'"');
+    if(cols.length)csv.push(cols.join(','));
+  });
+  let blob=new Blob(["\uFEFF"+csv.join("\n")],{type:'text/csv;charset=utf-8;'});
+  let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai_statymu_istorija.csv';a.click();
+}
+updateSndBtn();applyPins();
 rM();apA();
 </script><div id="chartTip" style="display:none;position:fixed;z-index:99999;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 13px;box-shadow:0 12px 28px rgba(0,0,0,0.45);font-size:12px;line-height:1.45;pointer-events:none;min-width:210px;max-width:290px"></div>
 <script>
@@ -1738,7 +1777,7 @@ def run_cycle(opened):
             f"<td style='color:#94a3b8;white-space:nowrap'>{html.escape(str(r['Data (LT)']))}</td>"
             f"<td style='white-space:nowrap'>{html.escape(str(r['Sportas']))}</td>"
             f"<td style='color:#93c5fd'>{html.escape(str(r['Lyga']))}{" <span style='background:#713f12;color:#fde047;font-size:10px;padding:1px 5px;border-radius:4px;font-weight:700'>🏅 HOT</span>" if str(r['Lyga']) in hot_lgs_ui else ""}</td>"
-            f"<td>{live_badge}{sp_ic} <b style='color:#f8fafc'>{m_title}</b></td>"
+            f"<td data-mkey='{m_title}'><span class='pin-star' onclick='togglePin(event,this)' style='cursor:pointer;font-size:14px;margin-right:5px;color:#64748b' title='Prisegti vir&#353;uje'>&#9734;</span>{live_badge}{sp_ic} <b style='color:#f8fafc'>{m_title}</b></td>"
             f"<td style='color:#4ade80;font-weight:600'>{html.escape(str(r['Statymas']))}</td>"
             f"<td style='color:#38bdf8;font-weight:700'>@{k_val}</td>"
             f"<td><div style='display:flex;align-items:center;gap:6px'><span>{p_val}%</span><div style='width:42px;height:5px;background:#1e293b;border-radius:3px;overflow:hidden'><div style='width:{min(100,float(p_val))}%;height:100%;background:{('#4ade80' if float(p_val)>=65 else ('#38bdf8' if float(p_val)>=55 else '#facc15'))}'></div></div></div></td>"
