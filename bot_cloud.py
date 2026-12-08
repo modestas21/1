@@ -1117,6 +1117,37 @@ function moveTip(evt){
   if(y+150>window.innerHeight)y=evt.clientY-140;
   tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';
 }
+function filterHistDay(dayStr,btn){
+  document.querySelectorAll('.day-btn').forEach(b=>{b.style.outline='none';b.style.borderColor='#334155';});
+  if(btn){btn.style.outline='2px solid #38bdf8';btn.style.borderColor='#38bdf8';}
+  let w=0,l=0,net=0,stk=0;
+  document.querySelectorAll('#histBody tr').forEach(tr=>{
+    let tds=tr.querySelectorAll('td');
+    if(!tds.length)return;
+    let dt=tds[0].innerText.trim(),sp=tds[3].innerText,rt=tds[4].innerText,st=tds[5].innerText;
+    let show=(dayStr==='ALL')||dt.startsWith(dayStr);
+    tr.style.display=show?'':'none';
+    if(show){
+      let mStk=sp.match(/\|\s*([0-9.]+)\s*EUR/i);
+      let sVal=mStk?parseFloat(mStk[1]):0;
+      if(st.includes('LAIM')){
+        w++;stk+=sVal;
+        let mWin=rt.match(/\+([0-9.]+)/);
+        let wVal=mWin?parseFloat(mWin[1]):sVal;
+        net+=(wVal-sVal);
+      }else if(st.includes('PRALAIM')){
+        l++;stk+=sVal;net-=sVal;
+      }
+    }
+  });
+  let hs=document.getElementById('histSum');
+  if(hs){
+    let pct=stk>0?(net/stk*100):0;
+    let clr=net>0?'#4ade80':(net<0?'#f87171':'#94a3b8');
+    let title=dayStr==='ALL'?'&#128200; Bendra Istorija:':'&#128197; '+dayStr+' Istorija:';
+    hs.innerHTML=title+' <span style="color:#38bdf8">'+w+'W / '+l+'L</span> &nbsp;|&nbsp; Balansas: <span style="color:'+clr+'">'+(net>=0?'+':'')+net.toFixed(2)+' &#8364; ('+(pct>=0?'+':'')+pct.toFixed(1)+'%)</span>';
+  }
+}
 function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.display='none';}
 </script>
 </body></html>"""
@@ -1532,10 +1563,15 @@ def run_cycle(opened):
             "day": d_day,
         })
 
-    daily_badges = " &nbsp;|&nbsp; ".join(
-        f"<span style='background:#0f172a;padding:2px 7px;border-radius:5px;border:1px solid #1e293b'>"
-        f"{d[5:]}: <b style='color:{('#4ade80' if v > 0 else ('#f87171' if v < 0 else '#94a3b8'))}'>{v:+.2f} &#8364;</b></span>"
-        for d, v in sorted(daily_pnl.items())
+    daily_badges = (
+        "<button type='button' class='day-btn' data-day='ALL' onclick=\"filterHistDay('ALL',this)\" "
+        "style='padding:2px 8px;font-size:11px;background:#1e3a8a;color:#fff;border:1px solid #60a5fa;border-radius:5px;cursor:pointer'>Visos dienos</button> "
+        + " ".join(
+            f"<button type='button' class='day-btn' data-day='{d}' onclick=\"filterHistDay('{d}',this)\" "
+            f"style='padding:2px 8px;font-size:11px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:5px;cursor:pointer'>"
+            f"{d[5:]}: <b style='color:{('#4ade80' if v > 0 else ('#f87171' if v < 0 else '#94a3b8'))}'>{v:+.2f} &#8364;</b></button>"
+            for d, v in sorted(daily_pnl.items())
+        )
     )
 
     svg_chart = ""
