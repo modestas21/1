@@ -1086,8 +1086,9 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
   <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b> <span style="font-size:11px;color:#94a3b8">(__GUARD_TXT__)</span></span>
   <span>&#128200; ROI: <b id="roiVal" style="color:__ROI_CLR__">__INIT_ROI__%</b></span>
+  <span>&#127942; Max laim.: <b style="color:#facc15">+__MAX_WIN__ &#8364;</b></span>
   __STREAK_BADGE__
-  <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
+  <span id="liveClock" onclick="secLeft=120;silentRefresh()" title="Spustel&#279;kite, kad atnaujintum&#279;te dabar" style="cursor:pointer;color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s) &#128260;</span>
   <div style="margin-left:auto;display:flex;gap:6px"><button id="thmBtn" onclick="toggleTheme()" style="background:#1e293b;color:#fde047" title="Perjungti tem&#261;">&#9728;&#65039; Tema</button>
     <button id="sndBtn" onclick="toggleSound()" style="background:#1e293b;color:#94a3b8" title="Garso prane&#353;imai">&#128263; Garsas</button>
     <button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
@@ -1375,7 +1376,25 @@ function exportHistCSV(){
   let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai_statymu_istorija.csv';a.click();
 }
 function applyTheme(){let lm=localStorage.getItem('bot_light')==='1';document.body.classList.toggle('light-mode',lm);let b=document.getElementById('thmBtn');if(b)b.innerHTML=lm?'&#127769; Tamsi':'&#9728;&#65039; &#352;viesi';}
-function toggleTheme(){localStorage.setItem('bot_light',localStorage.getItem('bot_light')==='1'?'0':'1');applyTheme();}
+function toggleTheme(){localStorage.setItem('bot_light',localStorage.getItem('bot_light')==='1'?'0':'1');document.addEventListener('click',function(e){
+  let th=e.target.closest('table.mt th');
+  if(!th)return;
+  let idx=Array.from(th.parentNode.children).indexOf(th);
+  let tb=th.closest('table').querySelector('tbody');
+  if(!tb)return;
+  let asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+  let rows=Array.from(tb.querySelectorAll('tr'));
+  rows.sort((a,b)=>{
+    let av=a.children[idx]?a.children[idx].innerText.replace(/[@%]/g,'').trim():'';
+    let bv=b.children[idx]?b.children[idx].innerText.replace(/[@%]/g,'').trim():'';
+    let an=parseFloat(av),bn=parseFloat(bv);
+    if(!isNaN(an)&&!isNaN(bn))return asc?(an-bn):(bn-an);
+    return asc?av.localeCompare(bv):bv.localeCompare(av);
+  });
+  rows.forEach(r=>tb.appendChild(r));
+  applyPins();
+});
+applyTheme();}
 applyTheme();
 updateSndBtn();applyPins();
 rM();apA();
@@ -2029,6 +2048,7 @@ def run_cycle(opened):
     t_clr_ui = "#4ade80" if t_net_ui > 0 else ("#f87171" if t_net_ui < 0 else "#94a3b8")
     live_cnt_ui = int((df["Rezultatas"].str.contains("LIVE", na=False)).sum())
     guard_txt_ui = "🛑 Take-Profit" if t_net_ui >= 120.0 else ("🛑 Stop-Loss" if t_net_ui <= -80.0 else "🟢 Aktyvus")
+    max_win_ui = max([0.0] + [float(b["w"]) for b in ai_st.get("bets", []) if b.get("st") == "Laimeta"])
 
     html_out = (
         HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
@@ -2044,7 +2064,7 @@ def run_cycle(opened):
         .replace("__INIT_CASHOUT__", f"{sum(float(b['w']) for b in ai_st.get('bets', []) if b.get('st') == 'Cashout'):.2f}")
         .replace("__INIT_TODAY__", f"{t_net_ui:+.2f}").replace("__INIT_ROI__", f"{h_pct:+.1f}").replace("__ROI_CLR__", h_clr)
         .replace("__TODAY_CLR__", t_clr_ui)
-        .replace("__LIVE_CNT__", str(live_cnt_ui)).replace("__GUARD_TXT__", guard_txt_ui)
+        .replace("__LIVE_CNT__", str(live_cnt_ui)).replace("__GUARD_TXT__", guard_txt_ui).replace("__MAX_WIN__", f"{max_win_ui:.2f}")
         .replace("__STREAK_BADGE__", streak_badge_ui)
         .replace("__MAIN_TABLE__", main_table_html)
         .replace("__AI_JSON__", ai_json_safe)
