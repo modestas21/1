@@ -657,6 +657,38 @@ def get_pick_type_multipliers():
         pass
     return mults
 
+def get_streak_and_hot_leagues():
+    mult = 1.0
+    badge = ""
+    hot_lgs = set()
+    if not os.path.exists(HISTORY_FILE):
+        return mult, badge, hot_lgs
+    try:
+        dfh = pd.read_csv(HISTORY_FILE)
+        bg = dfh[dfh["Statusas"].isin(["Laimeta", "Pralaimeta"])]
+        if not bg.empty:
+            last5 = list(bg["Statusas"].head(5))
+            w_run = 0
+            for x in last5:
+                if x == "Laimeta": w_run += 1
+                else: break
+            l_run = 0
+            for x in last5:
+                if x == "Pralaimeta": l_run += 1
+                else: break
+            if w_run >= 3:
+                mult = 1.20
+                badge = f"<span style='background:#064e3b;color:#4ade80;padding:3px 8px;border-radius:6px;font-size:11.5px;border:1px solid #059669'>&#128293; HOT STREAK ({w_run}W) +20%</span>"
+            elif l_run >= 3:
+                mult = 0.50
+                badge = f"<span style='background:#1e293b;color:#38bdf8;padding:3px 8px;border-radius:6px;font-size:11.5px;border:1px solid #0284c7'>&#10052;&#65039; COOL-DOWN ({l_run}L) 50%</span>"
+            for lg, g in bg.groupby("Lyga"):
+                if len(g) >= 2 and (len(g[g["Statusas"] == "Laimeta"]) / len(g)) >= 0.70:
+                    hot_lgs.add(str(lg))
+    except Exception:
+        pass
+    return mult, badge, hot_lgs
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -703,7 +735,10 @@ def manage_bankroll(df_all):
                 else:
                     parts_rt.append("Laukia")
             if parts_rt:
-                b["rt"] = " | ".join(parts_rt)
+                hedge_note = ""
+                if len(parts_rt) == 2 and "\u2705" in parts_rt[0] and ":" in parts_rt[1] and "\u2705" not in parts_rt[1] and "\u274c" not in parts_rt[1]:
+                    hedge_note = " | \U0001f6e1\ufe0f HEDGE (1 ivykis laimejo!)"
+                b["rt"] = " | ".join(parts_rt) + hedge_note
             if done_cnt == len(legs):
                 if all_ok:
                     b["st"] = "Laimeta"
@@ -839,6 +874,7 @@ def manage_bankroll(df_all):
 
     sm_drops = update_smart_money(df_all)
     pt_mults = get_pick_type_multipliers()
+    streak_mult, _, hot_lgs = get_streak_and_hot_leagues()
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
@@ -937,7 +973,7 @@ def manage_bankroll(df_all):
                 continue
             _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
             _drop_pct = sm_drops.get(_mk_s, 0.0)
-            ev_score = ((pm / 100.0) * km) + (0.08 if _drop_pct >= 8.0 else 0.0)
+            ev_score = ((pm / 100.0) * km) + (0.08 if _drop_pct >= 8.0 else 0.0) + (0.05 if lg_now in hot_lgs else 0.0)
             if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
                 r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
             if 1.38 <= km <= 1.88 and pm >= 60.0 and (not ilv or pm >= 72.0):
@@ -953,7 +989,7 @@ def manage_bankroll(df_all):
                 continue
             bk_now = float(st["bankroll"])
             _m_cat = "OVER" if ("OVER" in pn or "UNDER" in pn) else ("DNB" if "DNB" in pn else ("DC" if ("1X" in pn or "X2" in pn) else ("HOME" if pn.startswith("1 -") else "AWAY")))
-            _w_mult = pt_mults.get(_m_cat, 1.0)
+            _w_mult = pt_mults.get(_m_cat, 1.0) * streak_mult
             if tier == "CORE":
                 sm = round(min(bk_now, max(15.0, min(36.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12) * _w_mult))), 0)
                 tg = "\u26a1 LIVE SNIPER" if tier == "SNIPER" else ("\U0001F504 COMEBACK" if tier == "COMEBACK" else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"))
@@ -1037,6 +1073,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
   <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
+  __STREAK_BADGE__
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
   <div style="margin-left:auto;display:flex;gap:6px"><button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button><button id="adminBtn" onclick="toggleAdmin()" style="background:#b45309">&#128274; Admin (Statyti)</button></div>
 </div>
@@ -1639,6 +1676,7 @@ def run_cycle(opened):
     df.index += 1
 
     # Svari, moderni pagrindine lentele (be pandas Styler CSS siuksliu)
+    _, streak_badge_ui, hot_lgs_ui = get_streak_and_hot_leagues()
     m_rows_html = []
     for idx, r in df.iterrows():
         rz_cls = "risky-glow" if "RED" in str(r["Rizika"]) else ""
@@ -1662,7 +1700,7 @@ def run_cycle(opened):
             f"<tr class='{rz_cls}' data-riz='{html.escape(str(r['Rizika']), quote=True)}' style='background:{row_bg}'>"
             f"<td style='color:#94a3b8;white-space:nowrap'>{html.escape(str(r['Data (LT)']))}</td>"
             f"<td style='white-space:nowrap'>{html.escape(str(r['Sportas']))}</td>"
-            f"<td style='color:#93c5fd'>{html.escape(str(r['Lyga']))}</td>"
+            f"<td style='color:#93c5fd'>{html.escape(str(r['Lyga']))}{" <span style='background:#713f12;color:#fde047;font-size:10px;padding:1px 5px;border-radius:4px;font-weight:700'>🏅 HOT</span>" if str(r['Lyga']) in hot_lgs_ui else ""}</td>"
             f"<td>{live_badge}{sp_ic} <b style='color:#f8fafc'>{m_title}</b></td>"
             f"<td style='color:#4ade80;font-weight:600'>{html.escape(str(r['Statymas']))}</td>"
             f"<td style='color:#38bdf8;font-weight:700'>@{k_val}</td>"
@@ -1900,6 +1938,7 @@ def run_cycle(opened):
         .replace("__INIT_BANK__", f"{float(ai_st['bankroll']):.2f}")
         .replace("__INIT_INPLAY__", f"{sum(float(b['s']) for b in ai_st.get('bets', []) if b.get('st') == 'Laukiama'):.2f}")
         .replace("__INIT_CASHOUT__", f"{sum(float(b['w']) for b in ai_st.get('bets', []) if b.get('st') == 'Cashout'):.2f}")
+        .replace("__STREAK_BADGE__", streak_badge_ui)
         .replace("__MAIN_TABLE__", main_table_html)
         .replace("__AI_JSON__", ai_json_safe)
     )
