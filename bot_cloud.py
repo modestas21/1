@@ -1080,7 +1080,12 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
 <div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <b>&#129534; AI IR ADMIN STATYMAI <span style="margin-left:8px;font-size:11px;background:#064e3b;color:#4ade80;padding:3px 8px;border-radius:12px;border:1px solid #059669">&#128994; GYVAI STATO BOTAS</span></b>
-    <button onclick="clearFin()" style="background:#1e293b">I&#353;valyti baigtus</button>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">
+      <button onclick="betView='ALL';rM()" style="padding:4px 8px;font-size:11px;background:#1e3a8a">Visi</button>
+      <button onclick="betView='ACT';rM()" style="padding:4px 8px;font-size:11px;background:#065f46">&#9203; Tik aktyv&#363;s</button>
+      <button onclick="betView='CO';rM()" style="padding:4px 8px;font-size:11px;background:#1d4ed8">&#128176; Tik Cashout</button>
+      <button onclick="clearFin()" style="padding:4px 8px;font-size:11px;background:#1e293b">I&#353;valyti baigtus</button>
+    </div>
   </div>
   <table style="width:100%;margin-top:8px;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Koef.</th><th style="padding:6px">Suma</th><th style="padding:6px">Galimas</th><th style="padding:6px">B&#363;sena / Rezultatas</th></tr></thead><tbody id="myBetsBody"></tbody></table>
 </div>
@@ -1121,7 +1126,7 @@ __TOP3_BOX__
 <script id="aiData" type="application/json">__AI_JSON__</script>
 <script>
 const PIN='9999',KM='b_m_v5';
-let AI=JSON.parse(document.getElementById('aiData').textContent),tg='ALL',matchCnt=__COUNT__;
+let AI=JSON.parse(document.getElementById('aiData').textContent),tg='ALL',betView='ALL',matchCnt=__COUNT__;
 function lockGuest(){localStorage.removeItem('guest_ok');document.getElementById('guestLock').style.display='flex';}
 function isA(){return localStorage.getItem('adm')==='1'}
 function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
@@ -1129,6 +1134,20 @@ function apA(){let a=isA();document.getElementById('adminBtn').innerText=a?'\U00
 function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
 function togH(){let e=document.getElementById('hBox');e.style.display=e.style.display==='none'?'block':'none'}
 function togMain(){let e=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(e.style.display==='none'){e.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}else{e.style.display='none';if(ic)ic.innerHTML='&#9654; I&#353;skleisti ('+matchCnt+')';}}
+function placeTop3Combo(){
+  if(!isA()){alert('Pirmiausia ijunkite Admin (PIN: 9999)');return;}
+  let cards=document.querySelectorAll('.top3-item');
+  if(cards.length<2)return;
+  let names=[],picks=[],odd=1.0,dt=cards[0].dataset.dt||'';
+  cards.forEach(c=>{names.push(c.dataset.m);picks.push(c.dataset.p);odd*=parseFloat(c.dataset.o||'1.5');});
+  odd=+odd.toFixed(2);
+  let s=parseFloat(prompt('Dienos Kuponas ('+names.length+'x @'+odd+'). Iveskite suma EUR:','20')||'0');
+  if(!s||s<=0)return;
+  let l=JSON.parse(localStorage.getItem(KM)||'[]');
+  l.unshift({id:'m_'+Date.now(),d:dt,m:names.join(' + '),p:'⚡ DIENOS KUPONAS ('+names.length+'x): '+picks.join(' + '),o:odd,s:s,w:+(s*odd).toFixed(2),st:'Laukiama',rt:'Laukiama...'});
+  localStorage.setItem(KM,JSON.stringify(l));
+  rM();
+}
 function placeBetBtn(btn){placeBet(btn.dataset.m,btn.dataset.p,parseFloat(btn.dataset.o),btn.dataset.d,btn.dataset.i)}
 function placeBet(m,p,o,d,i){
   if(!isA())return;
@@ -1183,6 +1202,8 @@ function rM(){
     return true;
   };
   let a=[...AI.bets.filter(b=>!hid.includes(b.id)&&isFresh(b)),...l.filter(isFresh)];
+  if(betView==='ACT')a=a.filter(x=>x.st==='Laukiama');
+  else if(betView==='CO')a=a.filter(x=>x.st==='Cashout');
   let ip=a.filter(x=>x.st==='Laukiama').reduce((s,x)=>s+Number(x.s),0);
   let lDelta=l.reduce((d,x)=>x.st==='Laukiama'?d-Number(x.s):(x.st==='Laimeta'?d+(Number(x.w)-Number(x.s)):d-Number(x.s)),0);
   let bk=+(Number(AI.bankroll)+lDelta).toFixed(2);
@@ -1704,7 +1725,7 @@ def run_cycle(opened):
             f"<td>{live_badge}{sp_ic} <b style='color:#f8fafc'>{m_title}</b></td>"
             f"<td style='color:#4ade80;font-weight:600'>{html.escape(str(r['Statymas']))}</td>"
             f"<td style='color:#38bdf8;font-weight:700'>@{k_val}</td>"
-            f"<td>{p_val}%</td>"
+            f"<td><div style='display:flex;align-items:center;gap:6px'><span>{p_val}%</span><div style='width:42px;height:5px;background:#1e293b;border-radius:3px;overflow:hidden'><div style='width:{min(100,float(p_val))}%;height:100%;background:{('#4ade80' if float(p_val)>=65 else ('#38bdf8' if float(p_val)>=55 else '#facc15'))}'></div></div></div></td>"
             f"<td style='color:#cbd5e1'>{ou_val}</td>"
             f"<td style='font-weight:600'>{res_val}</td>"
             f"{bet_cell}</tr>"
@@ -1917,14 +1938,14 @@ def run_cycle(opened):
             t3_pr = html.escape(str(tr_r["Tikimybe_%"]))
             t3_dt = html.escape(str(tr_r["Data (LT)"]))
             t3_cards.append(
-                f"<div style='flex:1;min-width:260px;background:linear-gradient(135deg,#0f172a,#172033);border:1px solid #eab30866;border-radius:9px;padding:9px 12px'>"
+                f"<div class='top3-item' data-dt='{t3_dt}' data-m='{t3_m}' data-p='{t3_p}' data-o='{t3_k}' style='flex:1;min-width:250px;background:linear-gradient(135deg,#0f172a,#172033);border:1px solid #eab30866;border-radius:9px;padding:9px 12px'>"
                 f"<div style='font-size:10.5px;color:#facc15;font-weight:700'>&#127942; TOP PICK &bull; {t3_dt}</div>"
                 f"<div style='font-weight:800;color:#f8fafc;font-size:12.5px;margin:2px 0'>{t3_m}</div>"
                 f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:12px'>"
                 f"<span style='color:#4ade80;font-weight:700'>{t3_p}</span>"
                 f"<span style='background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:5px;font-weight:700'>@{t3_k} ({t3_pr}%)</span></div></div>"
             )
-        top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px'>{''.join(t3_cards)}</div>"
+        top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}<button class='adm-col' onclick='placeTop3Combo()' style='display:none;background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border:none;border-radius:9px;padding:10px 14px;font-weight:800'>&#9889; Sukurti Dienos Kupon&#261; ({len(t3_cards)}x)</button></div>"
 
     html_out = (
         HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
