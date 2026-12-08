@@ -810,7 +810,7 @@ def manage_bankroll(df_all):
                 if 70 <= cur_m <= 83 and abs(hg - ag) <= 1 and "OVER 2.5" in str(r["Over/Under 2.5"]):
                     nxt_line = (hg + ag) + 0.5
                     core_v.append((1.15, mn, f"OVER {nxt_line} (V\u0117lyvas \u012fvartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
-                elif 12 <= cur_m <= 45 and hg == 0 and ag == 1 and pm >= 58.0:
+                elif 12 <= cur_m <= 35 and hg == 0 and ag == 1 and pm >= 64.0 and bool(r.get("_has_odds", False)):
                     hm_n = mn.split(" vs ")[0]
                     core_v.append((1.12, mn, f"1X - {hm_n} arba Lyg. (Comeback)", 1.85, str(r["Data (LT)"]), True, "COMEBACK"))
             except Exception:
@@ -1218,7 +1218,7 @@ function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.
   <div style="background:#0d121c;border:1px solid #334155;border-radius:14px;padding:20px;max-width:420px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,0.75)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
       <span id="mModLg" style="font-size:11px;color:#38bdf8;font-weight:700;text-transform:uppercase"></span>
-      <button onclick="document.getElementById('matchModal').style.display='none'" style="padding:3px 8px;background:#1e293b">?</button>
+      <button onclick="document.getElementById('matchModal').style.display='none'" style="padding:3px 8px;background:#1e293b">&#10005;</button>
     </div>
     <h3 id="mModTitle" style="margin:0 0 6px;color:#f8fafc;font-size:16px"></h3>
     <div id="mModDt" style="color:#94a3b8;font-size:12px;margin-bottom:14px"></div>
