@@ -1,6 +1,18 @@
 {
-  "bankroll": 457.12,
+  "bankroll": 476.9,
   "bets": [
+    {
+      "id": "ai_1796762252_54",
+      "d": "2026-12-08 21:00",
+      "m": "Fulham U21 vs Brøndby U21",
+      "p": "🔥 AI RIZIKA: OVER 5.5 (Vėlyvas įvartis)",
+      "sp": "⚽ Futbolas",
+      "o": 1.92,
+      "s": 10.0,
+      "w": 19.2,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
     {
       "id": "ai_1796761669_53",
       "d": "2026-12-08 21:00",
@@ -11,7 +23,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (78') [2:0]"
+      "rt": "🔴 LIVE (79') [2:0]"
     },
     {
       "id": "ai_1796760963_52",
@@ -47,21 +59,22 @@
       "s": 21.0,
       "w": 31.92,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (78') [3:4]",
+      "rt": "🔴 LIVE (79') [3:4]",
       "had_lead": true
     },
     {
       "id": "ai_1796760963_49",
       "d": "2026-12-08 21:00",
-      "m": "Stevenage vs Gillingham",
+      "m": "Stevenage vs Gillingham [CASHOUT]",
       "p": "🔴 AI LIVE: 1 - Stevenage (LIVE 2:1)",
       "sp": "⚽ Futbolas",
       "o": 1.52,
       "s": 22.0,
-      "w": 33.44,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (80') [2:2]",
-      "had_lead": true
+      "w": 29.78,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (81' 3:2 | +7.78 €)",
+      "had_lead": true,
+      "settled_ts": 1796762252.2564855
     },
     {
       "id": "ai_1796760963_48",
@@ -163,7 +176,7 @@
       "s": 35.0,
       "w": 58.1,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (03:46) [74:75]"
+      "rt": "🔴 LIVE (02:40) [78:77]"
     },
     {
       "id": "ai_1796750708_40",
@@ -175,7 +188,7 @@
       "s": 39.0,
       "w": 66.69,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (09:25) [46:44]"
+      "rt": "🔴 LIVE (08:15) [49:44]"
     },
     {
       "id": "ai_1796750708_39",
@@ -187,7 +200,7 @@
       "s": 43.0,
       "w": 77.83,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:31) [59:68]"
+      "rt": "🔴 LIVE (08:22) [59:68]"
     },
     {
       "id": "ai_1796749024_38",
