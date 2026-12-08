@@ -2087,11 +2087,14 @@ def run_cycle(opened):
         now_ts = time.time()
         if os.path.exists(os.path.join(SITE_DIR, ".git")) and (now_ts - LAST_GIT_PUSH >= 120):
             try:
+                lk = os.path.join(SITE_DIR, ".git", "index.lock")
+                if os.path.exists(lk):
+                    os.remove(lk)
                 subprocess.run(["git", "add", "-A"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
                 if st_res.returncode != 0:
                     subprocess.run(["git", "commit", "-m", "live stats update", "--quiet"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    subprocess.run(["git", "push", "-f", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=35, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(["git", "push", "-f", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=45)
                     LAST_GIT_PUSH = now_ts
                     print(" -> GitHub svetaine atnaujinta!")
             except Exception as ge:
