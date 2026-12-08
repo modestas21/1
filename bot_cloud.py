@@ -753,7 +753,7 @@ def manage_bankroll(df_all):
 
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
-    jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
+    jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).replace(" [CASHOUT]", "").split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
     today_net = sum(
         (float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
@@ -1134,7 +1134,7 @@ function silentRefresh(){
   fetch(location.href.split('?')[0]+'?t='+Date.now()).then(r=>r.text()).then(htmlTxt=>{
     let doc=new DOMParser().parseFromString(htmlTxt,'text/html');
     let newWrap=doc.getElementById('mainTblWrap'),oldWrap=document.getElementById('mainTblWrap');
-    if(newWrap&&oldWrap){oldWrap.innerHTML=newWrap.innerHTML;}
+    if(newWrap&&oldWrap){let wasDisp=oldWrap.style.display;oldWrap.innerHTML=newWrap.innerHTML;oldWrap.style.display=wasDisp;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
     if(nh&&oh){oh.innerHTML=nh.innerHTML;if(activeHistDay!=='ALL'){let b=oh.querySelector('.day-btn[data-day="'+activeHistDay+'"]');filterHistDay(activeHistDay,b);}}
     let nb=doc.getElementById('histBtn'),ob=document.getElementById('histBtn');
