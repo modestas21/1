@@ -1527,8 +1527,63 @@ def run_cycle(opened):
     opt_s = "".join([f"<option value='{html.escape(x, quote=True)}'>{html.escape(x)}</option>" for x in sorted(sal_set, key=lambda v: v.lower())])
     opt_l = "".join([f"<option value='{html.escape(str(x), quote=True)}'>{html.escape(str(x))}</option>" for x in sorted(set(df["Lyga"]), key=lambda v: str(v).lower())])
 
-    wc = sum(1 for hr in hist_list if hr.get("Statusas") == "Laimeta")
-    lc = sum(1 for hr in hist_list if hr.get("Statusas") == "Pralaimeta")
+    hist_map = {}
+    if os.path.exists(HISTORY_FILE):
+        try:
+            old_df = pd.read_csv(HISTORY_FILE)
+            for _, orow in old_df.iterrows():
+                obm = str(orow.get("Rungtynes", "")).split("|")[-1].strip()
+                okh = str(match_key(orow.get("Data_LT", ""), *(obm.split(" vs ") + ["", ""])[:2]))
+                if obm:
+                    hist_map[okh] = {
+                        "Data_LT": str(orow.get("Data_LT", "")),
+                        "Lyga": str(orow.get("Lyga", "AI Pick")),
+                        "Rungtynes": obm,
+                        "Spejimas_Kodas": str(orow.get("Spejimas_Kodas", "")),
+                        "Tikras_Rezultatas": str(orow.get("Tikras_Rezultatas", "")),
+                        "Statusas": str(orow.get("Statusas", "Laukiama")),
+                    }
+        except Exception:
+            pass
+
+    for b in ai_st.get("bets", []):
+        bm = str(b.get("m", "")).split("|")[-1].strip()
+        kh = str(match_key(b.get("d", ""), *(bm.split(" vs ") + ["", ""])[:2]))
+        old_lg = hist_map.get(kh, {}).get("Lyga", "")
+        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if strip_tags(r["Rungtynes"]).split("|")[-1].strip() == bm), old_lg or "AI Pick")
+        hist_map[kh] = {
+            "Data_LT": b.get("d", ""),
+            "Lyga": lg_match,
+            "Rungtynes": bm,
+            "Spejimas_Kodas": f"{b.get('p', '')} (@{b.get('o', '')}) | {b.get('s', '')} EUR",
+            "Tikras_Rezultatas": b.get("rt", ""),
+            "Statusas": b.get("st", "Laukiama"),
+        }
+    hist_list = sorted(hist_map.values(), key=lambda x: str(x.get("Data_LT", "")), reverse=True)
+    if hist_list:
+        pd.DataFrame(hist_list).to_csv(HISTORY_FILE, index=False, encoding="utf-8-sig")
+
+    h_rows, wc, lc = "", 0, 0
+    for hr in hist_list:
+        sv_st = hr["Statusas"]
+        if sv_st == "Laimeta":
+            wc += 1
+            bg, bd = "#064e3b", "&#9989; LAIM&#278;JO"
+        elif sv_st == "Pralaimeta":
+            lc += 1
+            bg, bd = "#450a0a", "&#10060; PRALAIM&#278;JO"
+        else:
+            bg, bd = "#1e293b", "&#9203; LAUKIAMA"
+        h_rows += (
+            f"<tr style='background:{bg}'>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Data_LT']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Lyga']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Rungtynes']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Spejimas_Kodas']))}</td>"
+            f"<td style='padding:5px'>{html.escape(str(hr['Tikras_Rezultatas']))}</td>"
+            f"<td style='padding:5px'>{bd}</td></tr>"
+        )
+
     h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
     h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
     h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
