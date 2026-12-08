@@ -800,6 +800,8 @@ def manage_bankroll(df_all):
                         elif 60 <= c_min <= 78 and "OVER 2.5" in pk and (hg + ag) == 0:
                             co_val = round(stk_v * 0.45, 2)
                             co_why = f"{c_min}' 0:0"
+                        if (pk.startswith("1 -") and hg > ag) or (pk.startswith("2 -") and ag > hg) or ("LIVE " in pk):
+                            b["had_lead"] = True
                         # C) Panic Cashout: komanda pirmaudavo, bet 48'-85' min. varzovai islygino (1:1/2:2) -> iseinam su ~55% sumos!
                         elif 48 <= c_min <= 85 and b.get("had_lead") and hg == ag:
                             co_val = round(stk_v * 0.55, 2)
@@ -1145,7 +1147,7 @@ let AI=JSON.parse(document.getElementById('aiData').textContent),tg='ALL',betVie
 function lockGuest(){localStorage.removeItem('guest_ok');document.getElementById('guestLock').style.display='flex';}
 function isA(){return true;}
 function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
-function apA(){let a=isA();document.getElementById('adminBtn').innerText=a?'\U0001F513 Admin Aktyvus':'\U0001F512 Admin (Statyti)';document.querySelectorAll('.adm-col').forEach(el=>{el.style.display=a?'':'none'})}
+function apA(){let b=document.getElementById('adminBtn');if(b)b.innerText='Admin Aktyvus';}
 function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
 function togH(){let e=document.getElementById('hBox');e.style.display=e.style.display==='none'?'block':'none'}
 function togMain(){let e=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(e.style.display==='none'){e.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}else{e.style.display='none';if(ic)ic.innerHTML='&#9654; I&#353;skleisti ('+matchCnt+')';}}
