@@ -696,22 +696,22 @@ def manage_bankroll(df_all):
                     m_min = re.search(r"LIVE [(]([0-9]+)", res)
                     c_min = int(m_min.group(1)) if m_min else 0
                     sc_m = re.search(r"\[(\d+):(\d+)\]", res)
-                    if sc_m and c_min >= 58:
+                    if sc_m and c_min >= 54:
                         hg, ag = int(sc_m.group(1)), int(sc_m.group(2))
                         stk_v = float(b["s"])
                         win_v = float(b["w"])
                         co_val = None
                         co_why = ""
-                        # A) Pelno apsauga: pirmauja tik 1 ivarciu po 70' min. -> uzrakinam garantuota pliusa!
-                        if 70 <= c_min <= 86 and ((pk.startswith("1 -") and hg - ag == 1) or (pk.startswith("2 -") and ag - hg == 1)):
+                        # A) Pelno apsauga: pirmauja tik 1 ivarciu po 68' min. -> uzrakinam garantuota pliusa!
+                        if 68 <= c_min <= 86 and ((pk.startswith("1 -") and hg - ag == 1) or (pk.startswith("2 -") and ag - hg == 1)):
                             co_val = round(stk_v + (win_v - stk_v) * 0.68, 2)
                             co_why = f"{c_min}' {hg}:{ag}"
-                        # B) Gelbejimo Cashout: OVER 2.5, bet 62'-76' min. vis dar 0:0 -> susigrazinam ~45% sumos!
-                        elif 62 <= c_min <= 76 and "OVER 2.5" in pk and (hg + ag) == 0:
+                        # B) Gelbejimo Cashout: OVER 2.5, bet 60'-78' min. vis dar 0:0 -> susigrazinam ~45% sumos!
+                        elif 60 <= c_min <= 78 and "OVER 2.5" in pk and (hg + ag) == 0:
                             co_val = round(stk_v * 0.45, 2)
                             co_why = f"{c_min}' 0:0"
-                        # C) Gelbejimo Cashout: statyta uz pergale, bet 62'-78' min. atsilieka 1 ivarciu -> susigrazinam ~35% sumos!
-                        elif 62 <= c_min <= 78 and ((pk.startswith("1 -") and ag - hg == 1) or (pk.startswith("2 -") and hg - ag == 1)):
+                        # C) Gelbejimo Cashout: 1 / 1X arba 2 / X2 atsilieka 1-2 ivarciais tarp 54'-84' min. -> susigrazinam ~35% sumos!
+                        elif 54 <= c_min <= 84 and ((("1 -" in pk or "1X -" in pk) and ag - hg >= 1) or (("2 -" in pk or "X2 -" in pk) and hg - ag >= 1)):
                             co_val = round(stk_v * 0.35, 2)
                             co_why = f"{c_min}' {hg}:{ag}"
                         if co_val is not None and co_val > 0:
