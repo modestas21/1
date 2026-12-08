@@ -114,7 +114,7 @@ def to_lt_dt(raw_dt, fallback_str):
 def match_key(dt_str, home, away):
     h_l, a_l = str(home).lower(), str(away).lower()
     age = "u19" if ("u19" in h_l or "u21" in h_l or "u23" in h_l) else "main"
-    syn = {"psg": "paris", "saintgermain": "paris", "utd": "united", "munchen": "bayern", "munich": "bayern", "internazionale": "inter", "qpr": "queens"}
+    syn = {"psg": "paris", "saintgermain": "paris", "utd": "united", "munchen": "bayern", "munich": "bayern", "internazionale": "inter", "qpr": "queens", "mk": "milton", "bilbao": "athletic", "wolves": "wolverhampton"}
     def root(t):
         t_clean = "".join(c for c in unicodedata.normalize("NFD", str(t).lower()) if unicodedata.category(c) != "Mn")
         t_clean = re.sub(r"\(w\)|\bwomen\b", "", t_clean)
@@ -348,7 +348,15 @@ def get_best_odds(home, away, omap):
     return b1[0], bx[1], b2[2], " vs ".join(list(dict.fromkeys([x[3] for x in pas])))
 
 
+def detect_sport(league, sport_hint="Football"):
+    if sport_hint == "Basketball":
+        return "Basketball"
+    lg = str(league).lower()
+    b_kw = ("nba", "ncaa", "eurocup", "eurolyg", "euroleague", "acb", "cba", "lnb", "nbb", "bnxt", "aba league", "korisliiga", "ligan", "liga otp", "liga uruguaya", "liga nacional", "liga argentina", "fiba", "basket", "kbl", "korean basketball", "tercera de ascenso")
+    return "Basketball" if any(k in lg for k in b_kw) else "Football"
+
 def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, omap, kor_map, sport="Football"):
+    sport = detect_sport(league, sport)
     o1, ox, o2, bk_src = get_best_odds(home, away, omap)
     if o1 > 1.01 and o2 > 1.01:
         ih, idr, ia = 1.0 / o1, 1.0 / max(1.5, ox), 1.0 / o2
@@ -404,7 +412,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
         ou_b_pct = round(min(84.0, max(56.0, 61.0 + abs(pts_h - pts_a) * 1.1)), 1)
         is_over_b = (pts_h + pts_a) >= 164
         ou_txt = f"OVER {tot_line} ({ou_b_pct}%)" if is_over_b else f"UNDER {tot_line + 3.0} ({ou_b_pct}%)"
-        btts_txt = f"Fora: {home[:10]} -4.5" if pts_h > pts_a else f"Fora: {away[:10]} -3.5"
+        btts_txt = f"Fora: {home[:16].strip()} -4.5" if pts_h > pts_a else f"Fora: {away[:16].strip()} -3.5"
         kand_b = [("1", f"1 - {home}", p_home / (p_home + p_away), kof_h), ("2", f"2 - {away}", p_away / (p_home + p_away), kof_a)]
         kodas, pav, sansas, kof = max(kand_b, key=lambda x: x[2])
         sansas = max(0.35, min(0.89, sansas + kor_map.get(league, 0.0)))
@@ -434,7 +442,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
         tot_b = round((ph_b + pa_b) - 1.5, 1)
         ou_b_p = round(min(84.0, max(58.0, 62.0 + abs(ph_b - pa_b) * 1.1)), 1)
         ou_txt = f"OVER {tot_b} ({ou_b_p}%)" if (ph_b + pa_b) >= 164 else f"UNDER {tot_b + 3.0} ({ou_b_p}%)"
-        btts_txt = f"Fora: {home[:12]} -4.5" if ph_b > pa_b else f"Fora: {away[:12]} -3.5"
+        btts_txt = f"Fora: {home[:16].strip()} -4.5" if ph_b > pa_b else f"Fora: {away[:16].strip()} -3.5"
         xg_h, xg_a = ph_b, pa_b
         if ou_b_p >= 73.0 and (ou_b_p / 100.0) > sansas:
             pav = ou_txt
