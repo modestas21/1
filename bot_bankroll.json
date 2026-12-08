@@ -1,6 +1,42 @@
 {
-  "bankroll": 524.42,
+  "bankroll": 451.5,
   "bets": [
+    {
+      "id": "ai_1796750708_41",
+      "d": "2026-12-08 21:00",
+      "m": "Poitiers vs Asa",
+      "p": "🤖 AI VALUE: 2 - Asa",
+      "sp": "⚽ Futbolas",
+      "o": 1.66,
+      "s": 35.0,
+      "w": 58.1,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
+    {
+      "id": "ai_1796750708_40",
+      "d": "2026-12-08 21:30",
+      "m": "Antibes vs Châlons-Reims",
+      "p": "🤖 AI VALUE: 2 - Châlons-Reims",
+      "sp": "⚽ Futbolas",
+      "o": 1.71,
+      "s": 39.0,
+      "w": 66.69,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
+    {
+      "id": "ai_1796750708_39",
+      "d": "2026-12-08 21:00",
+      "m": "KK Igokea vs Alba Berlin",
+      "p": "🤖 AI VALUE: 2 - Alba Berlin",
+      "sp": "⚽ Futbolas",
+      "o": 1.81,
+      "s": 43.0,
+      "w": 77.83,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
     {
       "id": "ai_1796749024_38",
       "d": "2026-12-08 20:04",
@@ -46,7 +82,7 @@
       "s": 45.0,
       "w": 86.85,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [19:21]"
+      "rt": "🔴 LIVE (08:13) [22:23]"
     },
     {
       "id": "ai_1796747309_35",
@@ -79,7 +115,7 @@
       "s": 27.0,
       "w": 41.31,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (66') [1:0]"
+      "rt": "🔴 LIVE (68') [1:0]"
     },
     {
       "id": "ai_1796746919_32",
@@ -101,8 +137,9 @@
       "o": 1.52,
       "s": 29.0,
       "w": 44.08,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90+3') [2:0]"
+      "st": "Laimeta",
+      "rt": "3:0 (✅ +44.08 €)",
+      "settled_ts": 1796750708.4264724
     },
     {
       "id": "ai_1796746919_29",
@@ -112,8 +149,9 @@
       "o": 1.85,
       "s": 11.0,
       "w": 20.35,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90+5') [0:2]"
+      "st": "Pralaimeta",
+      "rt": "0:2 (❌ -11.00 €)",
+      "settled_ts": 1796750708.4264724
     },
     {
       "id": "ai_1796746273_28",
@@ -123,8 +161,9 @@
       "o": 1.85,
       "s": 11.0,
       "w": 20.35,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90+3') [0:1]"
+      "st": "Pralaimeta",
+      "rt": "0:1 (❌ -11.00 €)",
+      "settled_ts": 1796750708.4264724
     },
     {
       "id": "ai_1796745596_27",
