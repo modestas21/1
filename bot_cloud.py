@@ -519,7 +519,7 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
             kof = round(max(1.08, 0.94 / sansas), 2)
             pav = f"2 - {away} (LIVE {hs}:{as_})"
     else:
-        rez_txt = "Dar ne?vyko"
+        rez_txt = "Dar ne\u012fvyko"
 
     # Galutinis visos eilutes, datos ir koeficientu tikslumo patikrinimas
     try:
@@ -611,6 +611,7 @@ def manage_bankroll(df_all):
     for _, r in df_all.iterrows():
         mn_full = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
         rmap[mn_full] = str(r["Rezultatas"])
+        rmap[match_key(r["Data (LT)"], r["_home"], r["_away"])] = str(r["Rezultatas"])
         pts = mn_full.split(" vs ")
         if len(pts) == 2:
             k_short = ((norm_team(pts[0]).split() or [""])[0] + "__" + (norm_team(pts[1]).split() or [""])[0])
@@ -656,7 +657,7 @@ def manage_bankroll(df_all):
         bm_clean = str(b.get("m", "")).split("|")[-1].strip()
         b_pts = bm_clean.split(" vs ")
         b_short = ((norm_team(b_pts[0]).split() or [""])[0] + "__" + (norm_team(b_pts[1]).split() or [""])[0]) if len(b_pts) == 2 else bm_clean
-        matched_res = rmap.get(bm_clean) or rmap.get(b_short)
+        matched_res = rmap.get(bm_clean) or rmap.get(b_short) or (rmap.get(match_key(b.get("d", ""), b_pts[0], b_pts[1])) if len(b_pts) == 2 else None)
         if b.get("st") == "Laukiama" and matched_res:
             b["m"] = bm_clean
             res = matched_res
@@ -706,55 +707,11 @@ def manage_bankroll(df_all):
                     elif (datetime.now(LT_TZ) - dt_b).total_seconds() > 8100:
                         b["st"] = "Pralaimeta"
                         b["settled_ts"] = time.time()
-                        b["rt"] = f"N?ra transliacijos (\u274c -{float(b['s']):.2f} \u20ac)"
+                        b["rt"] = f"N\u0117ra transliacijos (\u274c -{float(b['s']):.2f} \u20ac)"
             except Exception:
                 pass
-        elif b.get("st") == "Laukiama":
-            try:
-                dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
-                if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7800:
-                    m_sc = re.search(r"\[(\d+):(\d+)\]", str(b.get("rt", "")))
-                    if m_sc:
-                        hg, ag = int(m_sc.group(1)), int(m_sc.group(2))
-                        won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
-                        if won:
-                            b["st"] = "Laimeta"
-                            b["settled_ts"] = time.time()
-                            b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
-                            st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
-                        else:
-                            b["st"] = "Pralaimeta"
-                            b["settled_ts"] = time.time()
-                            b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
-                    else:
-                        b["st"] = "Pralaimeta"
-                        b["settled_ts"] = time.time()
-                        b["rt"] = f"Baigta (\u274c -{float(b['s']):.2f} \u20ac)"
-            except Exception:
-                pass
-        elif b.get("st") == "Laukiama":
-            try:
-                dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
-                if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7800:
-                    m_sc = re.search(r"\[(\d+):(\d+)\]", str(b.get("rt", "")))
-                    if m_sc:
-                        hg, ag = int(m_sc.group(1)), int(m_sc.group(2))
-                        won = evaluate_bet_win(str(b.get("p", "")), hg, ag)
-                        if won:
-                            b["st"] = "Laimeta"
-                            b["settled_ts"] = time.time()
-                            b["rt"] = f"{hg}:{ag} (\u2705 +{float(b['w']):.2f} \u20ac)"
-                            st["bankroll"] = round(float(st["bankroll"]) + float(b["w"]), 2)
-                        else:
-                            b["st"] = "Pralaimeta"
-                            b["settled_ts"] = time.time()
-                            b["rt"] = f"{hg}:{ag} (\u274c -{float(b['s']):.2f} \u20ac)"
-                    else:
-                        b["st"] = "Pralaimeta"
-                        b["settled_ts"] = time.time()
-                        b["rt"] = f"Baigta (\u274c -{float(b['s']):.2f} \u20ac)"
-            except Exception:
-                pass
+
+
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
@@ -769,7 +726,7 @@ def manage_bankroll(df_all):
         if not has_combo and float(st["bankroll"]) >= 25.0:
             g_legs = []
             for _, r in df_all.iterrows():
-                if str(r["Rezultatas"]) not in ("Dar neivyko", "Dar ne?vyko") or not is_within_12h(r["Data (LT)"]):
+                if str(r["Rezultatas"]) not in ("Dar ne\u012fvyko", "Dar ne\u012fvyko") or not is_within_12h(r["Data (LT)"]):
                     continue
                 mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
                 if mn in jau:
@@ -788,11 +745,11 @@ def manage_bankroll(df_all):
                     "d": l1[4],
                     "m": f"{l1[1]} + {l2[1]}",
                     "p": f"\U0001F517 EKSPRESAS (2x): {l1[2]} + {l2[2]}",
-                    "sp": "\u26bd Futbolas", "sp": "? Futbolas", "o": c_odd,
+                    "sp": "\u26bd Futbolas", "o": c_odd,
                     "s": sm_c,
                     "w": round(sm_c * c_odd, 2),
                     "st": "Laukiama",
-                    "rt": "Laukia 2 ?vyki?...",
+                    "rt": "Laukia 2 \u012fvyki\u0173...",
                     "combo": [{"m": l1[1], "p": l1[2]}, {"m": l2[1], "p": l2[2]}]
                 })
                 jau.add(l1[1]); jau.add(l2[1])
@@ -813,7 +770,7 @@ def manage_bankroll(df_all):
                 pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
                 if 70 <= cur_m <= 83 and abs(hg - ag) <= 1 and "OVER 2.5" in str(r["Over/Under 2.5"]):
                     nxt_line = (hg + ag) + 0.5
-                    core_v.append((1.15, mn, f"OVER {nxt_line} (V?lyvas ?vartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
+                    core_v.append((1.15, mn, f"OVER {nxt_line} (V\u0117lyvas \u012fvartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
                 elif 12 <= cur_m <= 45 and hg == 0 and ag == 1 and pm >= 58.0:
                     hm_n = mn.split(" vs ")[0]
                     core_v.append((1.12, mn, f"1X - {hm_n} arba Lyg. (Comeback)", 1.85, str(r["Data (LT)"]), True, "COMEBACK"))
@@ -822,7 +779,7 @@ def manage_bankroll(df_all):
         for _, r in df_all.iterrows():
             rz = str(r["Rezultatas"])
             ilv = "LIVE" in rz
-            if (rz not in ("Dar neivyko", "Dar ne?vyko") and not ilv) or not is_within_12h(r["Data (LT)"]):
+            if (rz not in ("Dar ne\u012fvyko", "Dar ne\u012fvyko") and not ilv) or not is_within_12h(r["Data (LT)"]):
                 continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
@@ -861,7 +818,7 @@ def manage_bankroll(df_all):
                 "d": dv,
                 "m": mn,
                 "p": f"{tg}: {pn}",
-                "sp": ("\U0001f3c0 Krep\u0161inis" if detect_sport(str(r.get("Lyga", "")), str(r.get("_sport", "Football"))) == "Basketball" else "\u26bd Futbolas"), "sp": ("?? Krep?inis" if detect_sport(str(r.get("Lyga", "")), str(r.get("_sport", "Football"))) == "Basketball" else "? Futbolas"), "o": kv,
+                "sp": ("\U0001f3c0 Krep\u0161inis" if detect_sport(str(r.get("Lyga", "")), str(r.get("_sport", "Football"))) == "Basketball" else "\u26bd Futbolas"), "o": kv,
                 "s": sm,
                 "w": round(sm * kv, 2),
                 "st": "Laukiama",
@@ -1208,14 +1165,14 @@ document.addEventListener('click',function(e){
   if(!tr)return;
   let tds=tr.querySelectorAll('td');
   if(tds.length<9)return;
-  document.getElementById('mModLg').innerText=tds[1].innerText+' ? '+tds[3].innerText;
-  document.getElementById('mModTitle').innerText=tds[4].innerText.replace('?? LIVE | ','');
+  document.getElementById('mModLg').innerText=tds[1].innerText+' \u2022 '+tds[3].innerText;
+  document.getElementById('mModTitle').innerText=tds[4].innerText.replace('\U0001F534 LIVE | ','');
   document.getElementById('mModDt').innerText='Laikas (LT): '+tds[0].innerText+' | Rizika: '+tds[2].innerText;
   document.getElementById('mModBody').innerHTML=
     '<div><b>AI Statymas:</b> <span style="color:#4ade80">'+tds[5].innerText+'</span></div>'
-    +'<div><b>Koeficientas:</b> <span style="color:#38bdf8">@'+tds[6].innerText+'</span> &nbsp;|&nbsp; <b>Tikimyb?:</b> '+tds[7].innerText+'%</div>'
+    +'<div><b>Koeficientas:</b> <span style="color:#38bdf8">@'+tds[6].innerText+'</span> &nbsp;|&nbsp; <b>Tikimyb\u0117:</b> '+tds[7].innerText+'%</div>'
     +'<div><b>Over / Under:</b> '+tds[8].innerText+'</div>'
-    +'<div><b>B?sena / Rezultatas:</b> '+tds[9].innerText+'</div>';
+    +'<div><b>B\u016bsena / Rezultatas:</b> '+tds[9].innerText+'</div>';
   document.getElementById('matchModal').style.display='flex';
 });
 </script>
