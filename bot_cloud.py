@@ -69,6 +69,31 @@ HEADERS = {
 }
 SESSION.headers.update({"User-Agent": HEADERS["User-Agent"]})
 LT_TZ = ZoneInfo("Europe/Vilnius")
+LOG_FILE = os.path.join(DATA_DIR, "bot_log.txt")
+
+def log_err(msg):
+    try:
+        ts = datetime.now(LT_TZ).strftime("%Y-%m-%d %H:%M:%S")
+        lines = []
+        if os.path.exists(LOG_FILE):
+            lines = open(LOG_FILE, encoding="utf-8").readlines()[-190:]
+        lines.append(f"[{ts}] {msg}\n")
+        open(LOG_FILE, "w", encoding="utf-8").writelines(lines)
+    except Exception:
+        pass
+
+def safe_write_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fp:
+        json.dump(obj, fp, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+    if path == BANKROLL_FILE:
+        try:
+            shutil.copyfile(path, os.path.join(DATA_DIR, "backup", "bankroll_last_good.json"))
+        except Exception:
+            pass
+
+
 LAST_GIT_PUSH = 0.0
 
 
@@ -471,17 +496,14 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
 
     if status == "post":
         tk = "1" if hs > as_ else ("2" if as_ > hs else "X")
-        if "OVER 2.5" in pav:
-            won = (hs + as_) >= 3
-        elif "UNDER 2.5" in pav:
-            won = (hs + as_) <= 2
-        elif "BTTS: TAIP" in pav:
-            won = (hs > 0 and as_ > 0)
-        elif "BTTS: NE" in pav:
-            won = (hs == 0 or as_ == 0)
+        w_chk = evaluate_bet_win(pav, hs, as_)
+        if w_chk == "PUSH":
+            rez_txt = f"{hs}:{as_} (\u21a9\ufe0f)"
+        elif w_chk is not None:
+            rez_txt = f"{hs}:{as_} ({'\u2705' if w_chk else '\u274c'})"
         else:
             won = (kodas == tk) or ("1X" in pav and tk in ("1", "X")) or ("X2" in pav and tk in ("2", "X"))
-        rez_txt = f"{hs}:{as_} ({'\u2705' if won else '\u274c'})"
+            rez_txt = f"{hs}:{as_} ({'\u2705' if won else '\u274c'})"
     elif status == "in":
         rez_txt = f"\U0001F534 LIVE ({clock}) [{hs}:{as_}]"
         if hs > as_:
@@ -848,8 +870,7 @@ def manage_bankroll(df_all):
             _clean_b.append(_b)
     st["bets"] = _clean_b
 
-    with open(BANKROLL_FILE, "w", encoding="utf-8") as f:
-        json.dump(st, f, ensure_ascii=False, indent=2)
+    safe_write_json(BANKROLL_FILE, st)
     return st
 
 
@@ -1421,6 +1442,8 @@ def run_cycle(opened):
         ("2026-12-10 22:00", "UEFA Conference League", "Mjallby AIF", "Pafos FC"),
     ]
     for u_dt, u_lg, u_h, u_a in uefa_fixtures:
+        if u_dt[:10] < today_str:
+            continue
         raw_rows.append(analyze_match(u_h, u_a, u_lg, "pre", 0, 0, "UEFA", u_dt, sm_l, o_map, kor_m, sport="Football"))
 
     # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
@@ -1683,6 +1706,7 @@ if __name__ == "__main__":
             opened_flag = run_cycle(opened_flag)
         except Exception as e:
             print("Klaida:", e)
+            log_err(f"Cycle error: {e}")
         if IS_CLOUD:
             break
         time.sleep(120)
