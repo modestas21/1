@@ -1469,38 +1469,57 @@ def run_cycle(opened):
     h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
     h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
     h_clr = "#4ade80" if h_net > 0 else ("#f87171" if h_net < 0 else "#94a3b8")
-    # Kaupiamojo pelno SVG grafikas virs Istorijos lenteles
+    # Kaupiamojo pelno SVG grafikas + dienos pliuso/minuso (+/- EUR) suvestine
     settled_chrono = [b for b in reversed(ai_st.get("bets", [])) if b.get("st") in ("Laimeta", "Pralaimeta", "Grazinta")]
     pts_val = [0.0]
+    pts_lbl = ["Pradzia"]
+    daily_pnl = {}
     cur_v = 0.0
     for b in settled_chrono:
+        d_day = str(b.get("d", ""))[:10] or "Kita"
+        delta = 0.0
         if b.get("st") == "Laimeta":
-            cur_v += (float(b["w"]) - float(b["s"]))
+            delta = float(b["w"]) - float(b["s"])
         elif b.get("st") == "Pralaimeta":
-            cur_v -= float(b["s"])
-        pts_val.append(round(cur_v, 2))
+            delta = -float(b["s"])
+        cur_v = round(cur_v + delta, 2)
+        daily_pnl[d_day] = round(daily_pnl.get(d_day, 0.0) + delta, 2)
+        pts_val.append(cur_v)
+        pts_lbl.append(f"{d_day[5:]} | {str(b.get('m', ''))[:22]} ({delta:+.2f} EUR)")
+
+    daily_badges = " &nbsp;|&nbsp; ".join(
+        f"<span style='background:#0f172a;padding:2px 7px;border-radius:5px;border:1px solid #1e293b'>"
+        f"{d[5:]}: <b style='color:{('#4ade80' if v > 0 else ('#f87171' if v < 0 else '#94a3b8'))}'>{v:+.2f} &#8364;</b></span>"
+        for d, v in sorted(daily_pnl.items())
+    )
+
     svg_chart = ""
     if len(pts_val) >= 2:
-        W, H, PAD = 760, 120, 14
+        W, H, PAD = 780, 145, 22
         mn_v, mx_v = min(pts_val + [0.0]), max(pts_val + [0.0])
         span = max(10.0, mx_v - mn_v)
         coords = []
         for idx_p, val_p in enumerate(pts_val):
             px = PAD + (idx_p / (len(pts_val) - 1)) * (W - 2 * PAD)
             py = PAD + ((mx_v - val_p) / span) * (H - 2 * PAD)
-            coords.append((round(px, 1), round(py, 1), val_p))
+            coords.append((round(px, 1), round(py, 1), val_p, pts_lbl[idx_p]))
         y0 = round(PAD + ((mx_v - 0.0) / span) * (H - 2 * PAD), 1)
-        poly_pts = " ".join(f"{x},{y}" for x, y, _ in coords)
+        poly_pts = " ".join(f"{x},{y}" for x, y, _, _ in coords)
         area_pts = f"{coords[0][0]},{y0} " + poly_pts + f" {coords[-1][0]},{y0}"
         line_clr = "#4ade80" if pts_val[-1] >= 0 else "#f87171"
         fill_clr = "rgba(74,222,128,0.14)" if pts_val[-1] >= 0 else "rgba(248,113,113,0.14)"
-        dots = "".join(f"<circle cx='{x}' cy='{y}' r='2.8' fill='{line_clr}'><title>#{i}: {v:+.2f} EUR</title></circle>" for i, (x, y, v) in enumerate(coords))
+        dots = ""
+        for i, (x, y, v, lb) in enumerate(coords):
+            dots += f"<circle cx='{x}' cy='{y}' r='3.2' fill='{line_clr}'><title>{html.escape(lb)} -> Balansas: {v:+.2f} EUR</title></circle>"
+            if i == len(coords) - 1 or (i > 0 and i % max(1, len(coords) // 6) == 0):
+                t_clr = "#4ade80" if v >= 0 else "#f87171"
+                dots += f"<text x='{x}' y='{max(11, y - 6)}' fill='{t_clr}' font-size='9.5' font-weight='700' text-anchor='middle'>{v:+.1f}&#8364;</text>"
         svg_chart = (
             f"<div style='background:#080c14;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;margin-bottom:8px'>"
-            f"<div style='display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px'>"
-            f"<span>&#128202; Pelno kreiv&#279; ({len(settled_chrono)} u&#382;baigti statymai)</span>"
-            f"<span>Min: <b style='color:#f87171'>{min(pts_val):+.2f} &#8364;</b> &nbsp;|&nbsp; Max: <b style='color:#4ade80'>{max(pts_val):+.2f} &#8364;</b></span></div>"
-            f"<svg viewBox='0 0 {W} {H}' style='width:100%;height:115px;display:block'>"
+            f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1;margin-bottom:6px'>"
+            f"<span>&#128202; <b>Dienos rezultatai:</b> {daily_badges}</span>"
+            f"<span style='color:#94a3b8'>Min: <b style='color:#f87171'>{min(pts_val):+.2f} &#8364;</b> | Max: <b style='color:#4ade80'>{max(pts_val):+.2f} &#8364;</b></span></div>"
+            f"<svg viewBox='0 0 {W} {H}' style='width:100%;height:135px;display:block'>"
             f"<line x1='{PAD}' y1='{y0}' x2='{W-PAD}' y2='{y0}' stroke='#334155' stroke-dasharray='4,4' stroke-width='1'/>"
             f"<polygon points='{area_pts}' fill='{fill_clr}'/>"
             f"<polyline fill='none' stroke='{line_clr}' stroke-width='2.4' stroke-linejoin='round' points='{poly_pts}'/>"
