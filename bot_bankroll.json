@@ -1,6 +1,50 @@
 {
-  "bankroll": 668.8,
+  "bankroll": 694.22,
   "bets": [
+    {
+      "id": "ai_1796742117_25",
+      "d": "2026-12-08 16:00",
+      "m": "Carrarese vs Pisa",
+      "p": "🛡️ AI DNB SMART: DNB 1 - Carrarese",
+      "o": 2.35,
+      "s": 18.0,
+      "w": 42.3,
+      "st": "Laukiama",
+      "rt": "🛡️ AI DNB SMART pastate..."
+    },
+    {
+      "id": "ai_1796742117_24",
+      "d": "2026-12-08 17:00",
+      "m": "Maccabi Haifa U19 vs Maccabi Petach Tikva U19",
+      "p": "🔴 AI LIVE: UNDER 2.5 (64.0%)",
+      "o": 1.59,
+      "s": 31.0,
+      "w": 49.29,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796742117_23",
+      "d": "2026-12-08 16:00",
+      "m": "Potenza vs Savoia",
+      "p": "🔥 AI RIZIKA: 1X - Potenza arba Lyg. (Comeback)",
+      "o": 1.85,
+      "s": 11.0,
+      "w": 20.35,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
+    {
+      "id": "ai_1796742117_22",
+      "d": "2026-12-08 16:00",
+      "m": "Famalicao U23 vs Vizela U23",
+      "p": "🔥 AI RIZIKA: 1X - Famalicao U23 arba Lyg. (Comeback)",
+      "o": 1.85,
+      "s": 11.0,
+      "w": 20.35,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
     {
       "id": "ai_1796682636_21",
       "d": "2026-12-08 12:30",
@@ -9,8 +53,9 @@
       "o": 1.53,
       "s": 26.0,
       "w": 39.78,
-      "st": "Laukiama",
-      "rt": "🤖 AI VALUE pastate..."
+      "st": "Laimeta",
+      "rt": "3:0 (✅ +39.78 €)",
+      "settled_ts": 1796742117.268554
     },
     {
       "id": "ai_1796681221_20",
@@ -20,8 +65,9 @@
       "o": 1.56,
       "s": 26.0,
       "w": 40.56,
-      "st": "Laukiama",
-      "rt": "🤖 AI VALUE pastate..."
+      "st": "Pralaimeta",
+      "rt": "Nera transliacijos (❌ -26.00 €)",
+      "settled_ts": 1796742117.268554
     },
     {
       "id": "ai_1796680851_19",
@@ -142,8 +188,9 @@
       "o": 1.77,
       "s": 32.0,
       "w": 56.64,
-      "st": "Laukiama",
-      "rt": "🤖 AI pastate..."
+      "st": "Laimeta",
+      "rt": "3:0 (✅ +56.64 €)",
+      "settled_ts": 1796742117.268554
     },
     {
       "id": "ai_1796674757_9",
@@ -208,8 +255,9 @@
       "o": 2.37,
       "s": 14.0,
       "w": 33.18,
-      "st": "Laukiama",
-      "rt": "🔥 AI RIZIKA pastate..."
+      "st": "Pralaimeta",
+      "rt": "Nera transliacijos (❌ -14.00 €)",
+      "settled_ts": 1796742117.269557
     },
     {
       "id": "ai_1796669682_3",
