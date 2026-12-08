@@ -793,14 +793,14 @@ def manage_bankroll(df_all):
                         co_val = None
                         co_why = ""
                         # A) Pelno apsauga: pirmauja tik 1 ivarciu po 68' min. -> uzrakinam garantuota pliusa!
-                        if 68 <= c_min <= 86 and ((pk.startswith("1 -") and hg - ag == 1) or (pk.startswith("2 -") and ag - hg == 1)):
+                        if 68 <= c_min <= 86 and (("1 -" in pk and hg - ag == 1) or ("2 -" in pk and ag - hg == 1)):
                             co_val = round(stk_v + (win_v - stk_v) * 0.68, 2)
                             co_why = f"{c_min}' {hg}:{ag}"
                         # B) Gelbejimo Cashout: OVER 2.5, bet 60'-78' min. vis dar 0:0 -> susigrazinam ~45% sumos!
                         elif 60 <= c_min <= 78 and "OVER 2.5" in pk and (hg + ag) == 0:
                             co_val = round(stk_v * 0.45, 2)
                             co_why = f"{c_min}' 0:0"
-                        if (pk.startswith("1 -") and hg > ag) or (pk.startswith("2 -") and ag > hg) or ("LIVE " in pk):
+                        if ("1 -" in pk and hg > ag) or ("2 -" in pk and ag > hg) or ("LIVE " in pk):
                             b["had_lead"] = True
                         # C) Panic Cashout: komanda pirmaudavo, bet 48'-85' min. varzovai islygino (1:1/2:2) -> iseinam su ~55% sumos!
                         elif 48 <= c_min <= 85 and b.get("had_lead") and hg == ag:
@@ -810,7 +810,7 @@ def manage_bankroll(df_all):
                         elif 54 <= c_min <= 84 and ((("1 -" in pk or "1X -" in pk) and ag - hg >= 1) or (("2 -" in pk or "X2 -" in pk) and hg - ag >= 1)):
                             co_val = round(stk_v * 0.35, 2)
                             co_why = f"{c_min}' {hg}:{ag}"
-                        if (pk.startswith("1 -") and hg > ag) or (pk.startswith("2 -") and ag > hg):
+                        if ("1 -" in pk and hg > ag) or ("2 -" in pk and ag > hg):
                             b["had_lead"] = True
                         if co_val is not None and co_val > 0:
                             diff_co = round(co_val - stk_v, 2)
@@ -2020,7 +2020,7 @@ def run_cycle(opened):
                 f"<span style='color:#4ade80;font-weight:700'>{t3_p}</span>"
                 f"<span style='background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:5px;font-weight:700'>@{t3_k} ({t3_pr}%)</span></div></div>"
             )
-        top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}</div>"
+        top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}<button onclick='placeTop3Combo()' style='background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border:none;border-radius:9px;padding:10px 14px;font-weight:800'>&#9889; Sukurti Dienos Kupon&#261; ({len(t3_cards)}x)</button></div>"
 
     t_net_ui = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []) if str(b.get("d", "")).startswith(today_str))
     t_clr_ui = "#4ade80" if t_net_ui > 0 else ("#f87171" if t_net_ui < 0 else "#94a3b8")
