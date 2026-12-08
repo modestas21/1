@@ -933,7 +933,7 @@ let AI=JSON.parse(document.getElementById('aiData').textContent),tg='ALL',matchC
 function lockGuest(){localStorage.removeItem('guest_ok');document.getElementById('guestLock').style.display='flex';}
 function isA(){return localStorage.getItem('adm')==='1'}
 function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
-function apA(){let a=isA();document.getElementById('adminBtn').innerText=a?'\U0001F513 Admin Aktyvus':'\U0001F512 Admin (Statyti)';document.querySelectorAll('table.mt tr').forEach(r=>{if(r.children.length)r.lastElementChild.style.display=a?'':'none'})}
+function apA(){let a=isA();document.getElementById('adminBtn').innerText=a?'\U0001F513 Admin Aktyvus':'\U0001F512 Admin (Statyti)';document.querySelectorAll('.adm-col').forEach(el=>{el.style.display=a?'':'none'})}
 function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
 function togH(){let e=document.getElementById('hBox');e.style.display=e.style.display==='none'?'block':'none'}
 function togMain(){let e=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(e.style.display==='none'){e.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}else{e.style.display='none';if(ic)ic.innerHTML='&#9654; I&#353;skleisti ('+matchCnt+')';}}
@@ -1027,10 +1027,10 @@ function apF(){
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td'),t=r.innerText,lw=t.toLowerCase();
     let sp=tds.length>1?tds[1].innerText.toLowerCase():'';
-    let riz=tds.length>2?tds[2].innerText:'';
-    let lg=tds.length>3?tds[3].innerText.toLowerCase():'';
-    let mt=tds.length>4?tds[4].innerText.toLowerCase():'';
-    let res=tds.length>9?tds[9].innerText:'';
+    let riz=r.dataset.riz||'';
+    let lg=tds.length>2?tds[2].innerText.toLowerCase():'';
+    let mt=tds.length>3?tds[3].innerText.toLowerCase():'';
+    let res=tds.length>8?tds[8].innerText:'';
     let okTag=(tg==='ALL')
       ||(tg==='FUTBOLAS'&&sp.includes('futbol'))
       ||(tg==='KREPSINIS'&&sp.includes('krep'))
@@ -1165,14 +1165,14 @@ document.addEventListener('click',function(e){
   if(!tr)return;
   let tds=tr.querySelectorAll('td');
   if(tds.length<9)return;
-  document.getElementById('mModLg').innerText=tds[1].innerText+' \u2022 '+tds[3].innerText;
-  document.getElementById('mModTitle').innerText=tds[4].innerText.replace('\U0001F534 LIVE | ','');
-  document.getElementById('mModDt').innerText='Laikas (LT): '+tds[0].innerText+' | Rizika: '+tds[2].innerText;
+  document.getElementById('mModLg').innerText=tds[1].innerText+' • '+tds[2].innerText;
+  document.getElementById('mModTitle').innerText=tds[3].innerText;
+  document.getElementById('mModDt').innerText='Laikas (LT): '+tds[0].innerText+' | Rizika: '+(tr.dataset.riz||'');
   document.getElementById('mModBody').innerHTML=
-    '<div><b>AI Statymas:</b> <span style="color:#4ade80">'+tds[5].innerText+'</span></div>'
-    +'<div><b>Koeficientas:</b> <span style="color:#38bdf8">@'+tds[6].innerText+'</span> &nbsp;|&nbsp; <b>Tikimyb\u0117:</b> '+tds[7].innerText+'%</div>'
-    +'<div><b>Over / Under:</b> '+tds[8].innerText+'</div>'
-    +'<div><b>B\u016bsena / Rezultatas:</b> '+tds[9].innerText+'</div>';
+    '<div><b>AI Statymas:</b> <span style="color:#4ade80">'+tds[4].innerText+'</span></div>'
+    +'<div><b>Koeficientas:</b> <span style="color:#38bdf8">'+tds[5].innerText+'</span> &nbsp;|&nbsp; <b>Tikimybė:</b> '+tds[6].innerText+'</div>'
+    +'<div><b>Over / Under:</b> '+tds[7].innerText+'</div>'
+    +'<div><b>Būsena / Rezultatas:</b> '+tds[8].innerText+'</div>';
   document.getElementById('matchModal').style.display='flex';
 });
 </script>
@@ -1218,7 +1218,7 @@ def run_cycle(opened):
             ts = ev.get("startTimestamp", 0)
             mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
             raw_rows.append(analyze_match(
-                f"<img src='https://sofascore.app{ev['homeTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['homeTeam']['name']}", f"<img src='https://sofascore.app{ev['awayTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['awayTeam']['name']}", lp, st,
+                ev["homeTeam"]["name"], ev["awayTeam"]["name"], lp, st,
                 int(ev.get("homeScore", {}).get("current", 0) or 0),
                 int(ev.get("awayScore", {}).get("current", 0) or 0),
                 str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m
@@ -1242,7 +1242,7 @@ def run_cycle(opened):
             ts = ev.get("startTimestamp", 0)
             mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
             raw_rows.append(analyze_match(
-                f"<img src='https://sofascore.app{ev['homeTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['homeTeam']['name']}", f"<img src='https://sofascore.app{ev['awayTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['awayTeam']['name']}", lp, st,
+                ev["homeTeam"]["name"], ev["awayTeam"]["name"], lp, st,
                 int(ev.get("homeScore", {}).get("current", 0) or 0),
                 int(ev.get("awayScore", {}).get("current", 0) or 0),
                 str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m, sport="Basketball"
@@ -1271,7 +1271,7 @@ def run_cycle(opened):
                 ts = ev.get("startTimestamp", 0)
                 mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
                 raw_rows.append(analyze_match(
-                    f"<img src='https://sofascore.app{ev['homeTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['homeTeam']['name']}", f"<img src='https://sofascore.app{ev['awayTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['awayTeam']['name']}", "Eurolyga", st,
+                    ev["homeTeam"]["name"], ev["awayTeam"]["name"], "Eurolyga", st,
                     int(ev.get("homeScore", {}).get("current", 0) or 0),
                     int(ev.get("awayScore", {}).get("current", 0) or 0),
                     str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m, sport="Basketball"
@@ -1472,86 +1472,49 @@ def run_cycle(opened):
 
     df["_ord"] = df["_status"].map({"in": 0, "pre": 1, "post": 2}).fillna(1)
     df["_prob"] = pd.to_numeric(df["Tikimybe_%"], errors="coerce").fillna(0.0)
-    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).drop(columns=["_ord", "_prob", "_has_odds", "_status", "_home", "_away", "_sport", "Geriausia Pasiula", "BTTS", "xG (Ivarciai)"], errors="ignore").reset_index(drop=True)
+    df = df.sort_values(by=["_ord", "_prob"], ascending=[True, False]).reset_index(drop=True)
     df.index += 1
 
-    df["Mano Statymas"] = [
-        (
-            f"<div style='display:flex;gap:3px'>"
-            f"<input id='i_{idx}' type='number' min='1' step='any' placeholder='\u20ac' style='width:50px'>"
-            f"<button style='background:#2563eb' data-m='{html.escape(str(r['Rungtynes']), quote=True)}' "
-            f"data-p='{html.escape(str(r['Statymas']), quote=True)}' data-o='{r['Koeficientas']}' "
+    # Svari, moderni pagrindine lentele (be pandas Styler CSS siuksliu)
+    m_rows_html = []
+    for idx, r in df.iterrows():
+        rz_cls = "risky-glow" if "RED" in str(r["Rizika"]) else ""
+        row_bg = "#0c1829" if "GREEN" in str(r["Rizika"]) else ("#1a160e" if "YELLOW" in str(r["Rizika"]) else "#1f0e13")
+        sp_ic = "🏀" if "Krep" in str(r["Sportas"]) else "⚽"
+        m_title = html.escape(str(r["Rungtynes"]).replace("🔴 LIVE | ", ""))
+        live_badge = "<span style='background:#dc2626;color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;margin-right:5px;font-weight:700'>LIVE</span>" if "🔴 LIVE" in str(r["Rungtynes"]) else ""
+        k_val = html.escape(str(r["Koeficientas"]))
+        p_val = html.escape(str(r["Tikimybe_%"]))
+        ou_val = html.escape(str(r["Over/Under 2.5"]))
+        res_val = html.escape(str(r["Rezultatas"]))
+        bet_cell = (
+            f"<td class='adm-col' style='display:none'><div style='display:flex;gap:4px'>"
+            f"<input id='i_{idx}' type='number' min='1' step='any' placeholder='€' style='width:52px'>"
+            f"<button style='background:#2563eb;padding:4px 8px' data-m='{html.escape(str(r['Rungtynes']), quote=True)}' "
+            f"data-p='{html.escape(str(r['Statymas']), quote=True)}' data-o='{k_val}' "
             f"data-d='{html.escape(str(r['Data (LT)']), quote=True)}' data-i='i_{idx}' "
-            f"onclick='placeBetBtn(this)'>Statyti</button></div>"
+            f"onclick='placeBetBtn(this)'>Statyti</button></div></td>"
         )
-        for idx, r in df.iterrows()
-    ]
-
-    hist_map = {}
-    if os.path.exists(HISTORY_FILE):
-        try:
-            old_df = pd.read_csv(HISTORY_FILE)
-            for _, orow in old_df.iterrows():
-                obm = str(orow.get("Rungtynes", "")).split("|")[-1].strip()
-                okh = str(match_key(orow.get("Data_LT", ""), *(obm.split(" vs ") + ["", ""])[:2]))
-                if obm:
-                    hist_map[okh] = {
-                        "Data_LT": str(orow.get("Data_LT", "")),
-                        "Lyga": str(orow.get("Lyga", "AI Pick")),
-                        "Rungtynes": obm,
-                        "Spejimas_Kodas": str(orow.get("Spejimas_Kodas", "")),
-                        "Tikras_Rezultatas": str(orow.get("Tikras_Rezultatas", "")),
-                        "Statusas": str(orow.get("Statusas", "Laukiama")),
-                    }
-        except Exception:
-            pass
-
-    for b in ai_st.get("bets", []):
-        bm = str(b.get("m", "")).split("|")[-1].strip()
-        kh = str(match_key(b.get("d", ""), *(bm.split(" vs ") + ["", ""])[:2]))
-        old_lg = hist_map.get(kh, {}).get("Lyga", "")
-        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if strip_tags(r["Rungtynes"]).split("|")[-1].strip() == bm), old_lg or "AI Pick")
-        hist_map[kh] = {
-            "Data_LT": b.get("d", ""),
-            "Lyga": lg_match,
-            "Rungtynes": bm,
-            "Spejimas_Kodas": f"{b.get('p', '')} (@{b.get('o', '')}) | {b.get('s', '')} EUR",
-            "Tikras_Rezultatas": b.get("rt", ""),
-            "Statusas": b.get("st", "Laukiama"),
-        }
-    hist_list = sorted(hist_map.values(), key=lambda x: str(x.get("Data_LT", "")), reverse=True)
-    if hist_list:
-        pd.DataFrame(hist_list).to_csv(HISTORY_FILE, index=False, encoding="utf-8-sig")
-
-    h_rows, wc, lc = "", 0, 0
-    for hr in hist_list:
-        sv = hr["Statusas"]
-        if sv == "Laimeta":
-            wc += 1
-            bg, bd = "#064e3b", "&#9989; LAIM&#278;JO"
-        elif sv == "Pralaimeta":
-            lc += 1
-            bg, bd = "#450a0a", "&#10060; PRALAIM&#278;JO"
-        else:
-            bg, bd = "#1e293b", "&#9203; LAUKIAMA"
-        h_rows += (
-            f"<tr style='background:{bg}'>"
-            f"<td style='padding:5px'>{html.escape(str(hr['Data_LT']))}</td>"
-            f"<td style='padding:5px'>{html.escape(str(hr['Lyga']))}</td>"
-            f"<td style='padding:5px'>{html.escape(str(hr['Rungtynes']))}</td>"
-            f"<td style='padding:5px'>{html.escape(str(hr['Spejimas_Kodas']))}</td>"
-            f"<td style='padding:5px'>{html.escape(str(hr['Tikras_Rezultatas']))}</td>"
-            f"<td style='padding:5px'>{bd}</td></tr>"
+        m_rows_html.append(
+            f"<tr class='{rz_cls}' data-riz='{html.escape(str(r['Rizika']), quote=True)}' style='background:{row_bg}'>"
+            f"<td style='color:#94a3b8;white-space:nowrap'>{html.escape(str(r['Data (LT)']))}</td>"
+            f"<td style='white-space:nowrap'>{html.escape(str(r['Sportas']))}</td>"
+            f"<td style='color:#93c5fd'>{html.escape(str(r['Lyga']))}</td>"
+            f"<td>{live_badge}{sp_ic} <b style='color:#f8fafc'>{m_title}</b></td>"
+            f"<td style='color:#4ade80;font-weight:600'>{html.escape(str(r['Statymas']))}</td>"
+            f"<td style='color:#38bdf8;font-weight:700'>@{k_val}</td>"
+            f"<td>{p_val}%</td>"
+            f"<td style='color:#cbd5e1'>{ou_val}</td>"
+            f"<td style='font-weight:600'>{res_val}</td>"
+            f"{bet_cell}</tr>"
         )
 
-    stl = (
-        df.style.apply(
-            lambda r: [
-                "background-color:#0c1a2e;color:#7dd3fc" if "GREEN" in r["Rizika"]
-                else ("background-color:#1f1910;color:#fcd34d" if "YELLOW" in r["Rizika"] else "background-color:#241015;color:#fca5a5")
-            ] * len(r),
-            axis=1,
-        ).set_table_attributes('class="mt"')
+    main_table_html = (
+        "<table class='mt'><thead><tr>"
+        "<th>Data (LT)</th><th>Sportas</th><th>Lyga</th><th>Rungtynės</th>"
+        "<th>AI Statymas</th><th>Koef.</th><th>Tikimybė</th><th>Over / Under</th>"
+        "<th>Rezultatas</th><th class='adm-col' style='display:none'>Statyti</th>"
+        "</tr></thead><tbody>" + "".join(m_rows_html) + "</tbody></table>"
     )
 
     bad_w = {"2026", "27", "round", "regular", "group", "league", "stage", "phase", "cup", "season", "of", "32", "16"}
@@ -1693,7 +1656,7 @@ def run_cycle(opened):
         .replace("__UPDATED__", now_hms)
         .replace("__INIT_BANK__", f"{float(ai_st['bankroll']):.2f}")
         .replace("__INIT_INPLAY__", f"{sum(float(b['s']) for b in ai_st.get('bets', []) if b.get('st') == 'Laukiama'):.2f}")
-        .replace("__MAIN_TABLE__", stl.to_html())
+        .replace("__MAIN_TABLE__", main_table_html)
         .replace("__AI_JSON__", ai_json_safe)
     )
 
