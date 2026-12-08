@@ -960,9 +960,9 @@ function rM(){
   let l=settleLocalBets(),hid=JSON.parse(localStorage.getItem('hid_ai')||'[]'),nowSec=Date.now()/1000;
   let isFresh=x=>{
     if(x.st==='Laukiama')return true;
-    if(x.settled_ts)return (nowSec-Number(x.settled_ts))<86400;
+    if(x.settled_ts)return (nowSec-Number(x.settled_ts))<3600;
     let t0=Date.parse(String(x.d||'').replace(' ','T'));
-    return isNaN(t0)?true:(Date.now()-t0)<93600000;
+    return isNaN(t0)?true:(Date.now()-t0)<10800000;
   };
   let a=[...AI.bets.filter(b=>!hid.includes(b.id)&&isFresh(b)),...l.filter(isFresh)];
   let ip=a.filter(x=>x.st==='Laukiama').reduce((s,x)=>s+Number(x.s),0);
