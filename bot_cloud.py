@@ -753,7 +753,7 @@ def manage_bankroll(df_all):
 
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
-    jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
+    jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
     today_net = sum(
         (float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
@@ -849,7 +849,7 @@ def manage_bankroll(df_all):
             if km < 1.38 or km > 4.60:
                 continue
             ev_score = (pm / 100.0) * km
-            if 1.38 <= km <= 1.88 and pm >= 60.0:
+            if 1.38 <= km <= 1.88 and pm >= 60.0 and (not ilv or pm >= 72.0):
                 core_v.append((ev_score + (0.05 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
             elif 1.88 < km <= 2.25 and pm >= 54.0:
                 mid_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
