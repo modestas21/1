@@ -853,7 +853,7 @@ def manage_bankroll(df_all):
     return st
 
 
-HTML_TEMPLATE = """<!DOCTYPE html>
+HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="lt"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Betting Bot &mdash; Live</title>
 <style>
