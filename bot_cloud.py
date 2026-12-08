@@ -148,7 +148,11 @@ def match_key(dt_str, home, away):
         return toks[0] if toks else ""
     return (str(dt_str)[:10], age, root(home), root(away))
 
+def strip_tags(txt):
+    return re.sub(r"<[^>]+>", "", str(txt)).strip()
+
 def norm_team(name):
+    name = strip_tags(name)
     s = re.sub(r"[^a-z0-9\s]", "", str(name).lower())
     drop = {"fc", "cf", "sc", "ac", "afc", "fk", "sk", "bk", "cd", "ud", "sd", "rc", "as", "ss", "us"}
     parts = [p for p in s.split() if p not in drop]
@@ -605,7 +609,7 @@ def manage_bankroll(df_all):
 
     rmap = {}
     for _, r in df_all.iterrows():
-        mn_full = str(r["Rungtynes"]).split("|")[-1].strip()
+        mn_full = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
         rmap[mn_full] = str(r["Rezultatas"])
         pts = mn_full.split(" vs ")
         if len(pts) == 2:
@@ -767,7 +771,7 @@ def manage_bankroll(df_all):
             for _, r in df_all.iterrows():
                 if str(r["Rezultatas"]) != "Dar neivyko" or not is_within_12h(r["Data (LT)"]):
                     continue
-                mn = str(r["Rungtynes"]).split("|")[-1].strip()
+                mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
                 if mn in jau:
                     continue
                 pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
@@ -799,7 +803,7 @@ def manage_bankroll(df_all):
             rz = str(r["Rezultatas"])
             if "LIVE" not in rz or "[" not in rz:
                 continue
-            mn = str(r["Rungtynes"]).split("|")[-1].strip()
+            mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
             try:
@@ -820,7 +824,7 @@ def manage_bankroll(df_all):
             ilv = "LIVE" in rz
             if (rz != "Dar neivyko" and not ilv) or not is_within_12h(r["Data (LT)"]):
                 continue
-            mn = str(r["Rungtynes"]).split("|")[-1].strip()
+            mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
@@ -891,7 +895,14 @@ input,select{border-radius:6px;border:1px solid #263147;background:#080c14;color
 table.mt{width:100%;background:#0d121c!important;color:#cbd5e1!important;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #1a2234;font-size:12.5px}
 table.mt th{background:#090d14!important;color:#38bdf8!important;padding:9px 6px!important;text-align:left;font-size:11px;text-transform:uppercase;border-bottom:1px solid #1a2234!important}
 table.mt td{padding:9px 8px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
-@media(max-width:768px){table.mt{display:block;overflow-x:auto;white-space:nowrap}}
+table.mt tbody tr{cursor:pointer}
+@media(max-width:768px){
+  table.mt,table.mt thead,table.mt tbody,table.mt th,table.mt td,table.mt tr{display:block;width:100%}
+  table.mt thead{display:none}
+  table.mt tbody tr{margin-bottom:10px;border:1px solid #1e293b!important;border-radius:10px;padding:8px!important;background:#0b101b!important}
+  table.mt td{display:flex;justify-content:space-between;align-items:center;padding:5px 6px!important;border-bottom:1px dashed #1e293b!important;text-align:right}
+  table.mt td:last-child{border-bottom:none!important}
+}
 </style></head><body>
 <div id="guestLock" style="position:fixed;inset:0;background:#070a10;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="background:#0d121c;border:1px solid #1e293b;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.7)">
@@ -1179,6 +1190,35 @@ function filterHistDay(dayStr,btn){
 }
 function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.display='none';}
 </script>
+<div id="matchModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.82);z-index:99998;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#0d121c;border:1px solid #334155;border-radius:14px;padding:20px;max-width:420px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,0.75)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span id="mModLg" style="font-size:11px;color:#38bdf8;font-weight:700;text-transform:uppercase"></span>
+      <button onclick="document.getElementById('matchModal').style.display='none'" style="padding:3px 8px;background:#1e293b">?</button>
+    </div>
+    <h3 id="mModTitle" style="margin:0 0 6px;color:#f8fafc;font-size:16px"></h3>
+    <div id="mModDt" style="color:#94a3b8;font-size:12px;margin-bottom:14px"></div>
+    <div id="mModBody" style="background:#080c14;border:1px solid #1e293b;border-radius:10px;padding:12px;font-size:12.5px;line-height:1.7"></div>
+  </div>
+</div>
+<script>
+document.addEventListener('click',function(e){
+  if(e.target.closest('button,input,select,a'))return;
+  let tr=e.target.closest('table.mt tbody tr');
+  if(!tr)return;
+  let tds=tr.querySelectorAll('td');
+  if(tds.length<9)return;
+  document.getElementById('mModLg').innerText=tds[1].innerText+' ? '+tds[3].innerText;
+  document.getElementById('mModTitle').innerText=tds[4].innerText.replace('?? LIVE | ','');
+  document.getElementById('mModDt').innerText='Laikas (LT): '+tds[0].innerText+' | Rizika: '+tds[2].innerText;
+  document.getElementById('mModBody').innerHTML=
+    '<div><b>AI Statymas:</b> <span style="color:#4ade80">'+tds[5].innerText+'</span></div>'
+    +'<div><b>Koeficientas:</b> <span style="color:#38bdf8">@'+tds[6].innerText+'</span> &nbsp;|&nbsp; <b>Tikimyb?:</b> '+tds[7].innerText+'%</div>'
+    +'<div><b>Over / Under:</b> '+tds[8].innerText+'</div>'
+    +'<div><b>B?sena / Rezultatas:</b> '+tds[9].innerText+'</div>';
+  document.getElementById('matchModal').style.display='flex';
+});
+</script>
 </body></html>"""
 
 
@@ -1221,7 +1261,7 @@ def run_cycle(opened):
             ts = ev.get("startTimestamp", 0)
             mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
             raw_rows.append(analyze_match(
-                ev["homeTeam"]["name"], ev["awayTeam"]["name"], lp, st,
+                f"<img src='https://sofascore.app{ev['homeTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['homeTeam']['name']}", f"<img src='https://sofascore.app{ev['awayTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['awayTeam']['name']}", lp, st,
                 int(ev.get("homeScore", {}).get("current", 0) or 0),
                 int(ev.get("awayScore", {}).get("current", 0) or 0),
                 str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m
@@ -1245,7 +1285,7 @@ def run_cycle(opened):
             ts = ev.get("startTimestamp", 0)
             mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
             raw_rows.append(analyze_match(
-                ev["homeTeam"]["name"], ev["awayTeam"]["name"], lp, st,
+                f"<img src='https://sofascore.app{ev['homeTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['homeTeam']['name']}", f"<img src='https://sofascore.app{ev['awayTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['awayTeam']['name']}", lp, st,
                 int(ev.get("homeScore", {}).get("current", 0) or 0),
                 int(ev.get("awayScore", {}).get("current", 0) or 0),
                 str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m, sport="Basketball"
@@ -1274,7 +1314,7 @@ def run_cycle(opened):
                 ts = ev.get("startTimestamp", 0)
                 mdt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(LT_TZ).strftime("%Y-%m-%d %H:%M") if ts else today_str + " 19:00"
                 raw_rows.append(analyze_match(
-                    ev["homeTeam"]["name"], ev["awayTeam"]["name"], "Eurolyga", st,
+                    f"<img src='https://sofascore.app{ev['homeTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['homeTeam']['name']}", f"<img src='https://sofascore.app{ev['awayTeam'].get('id',0)}/image' onerror=\"this.style.display='none'\" style='width:16px;height:16px;vertical-align:middle;margin-right:4px;border-radius:3px'>{ev['awayTeam']['name']}", "Eurolyga", st,
                     int(ev.get("homeScore", {}).get("current", 0) or 0),
                     int(ev.get("awayScore", {}).get("current", 0) or 0),
                     str(ev.get("status", {}).get("description", "LIVE")), mdt, sm_l, o_map, kor_m, sport="Basketball"
@@ -1513,7 +1553,7 @@ def run_cycle(opened):
         bm = str(b.get("m", "")).split("|")[-1].strip()
         kh = str(match_key(b.get("d", ""), *(bm.split(" vs ") + ["", ""])[:2]))
         old_lg = hist_map.get(kh, {}).get("Lyga", "")
-        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if str(r["Rungtynes"]).split("|")[-1].strip() == bm), old_lg or "AI Pick")
+        lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if strip_tags(r["Rungtynes"]).split("|")[-1].strip() == bm), old_lg or "AI Pick")
         hist_map[kh] = {
             "Data_LT": b.get("d", ""),
             "Lyga": lg_match,
