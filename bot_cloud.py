@@ -1333,7 +1333,8 @@ def run_cycle(opened):
     # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
     dedup = {}
     for r in raw_rows:
-        key = (r["Data (LT)"][:10], (norm_team(r["_home"]).split() or [""])[0], (norm_team(r["_away"]).split() or [""])[0])
+            tag_age = "u19" if ("u19" in r["_home"].lower() or "u21" in r["_home"].lower() or "(w)" in r["_home"].lower()) else "main"
+    key = (r["Data (LT)"][:10], tag_age, (norm_team(r["_home"]).split() or [""])[0], (norm_team(r["_away"]).split() or [""])[0])
         prio = (2 if r["_status"] == "in" else (1 if r["_status"] == "post" else 0), 1 if r["_has_odds"] else 0)
         if key not in dedup or prio > dedup[key][0]:
             dedup[key] = (prio, r)
