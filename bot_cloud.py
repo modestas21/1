@@ -712,7 +712,7 @@ def manage_bankroll(df_all):
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]}
-    if len(akt) < 10 and float(st["bankroll"]) >= 10.0:
+    if len(akt) < 16 and float(st["bankroll"]) >= 10.0:
         # Strategija A: 2-Fold Saugus Ekspresas is 2 geriausiu GREEN macu (@1.30 - @1.58)
         has_combo = any(b.get("st") == "Laukiama" and b.get("combo") for b in st["bets"])
         if not has_combo and float(st["bankroll"]) >= 25.0:
@@ -790,8 +790,8 @@ def manage_bankroll(df_all):
         core_v.sort(key=lambda x: x[0], reverse=True)
         mid_v.sort(key=lambda x: x[0], reverse=True)
         high_r.sort(key=lambda x: x[0], reverse=True)
-        for ev_s, mn, pn, kv, dv, lvf, tier in (core_v[:4] + mid_v[:2] + high_r[:2]):
-            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 10 or mn in jau or float(st["bankroll"]) < 10.0:
+        for ev_s, mn, pn, kv, dv, lvf, tier in (core_v[:6] + mid_v[:4] + high_r[:3]):
+            if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 16 or mn in jau or float(st["bankroll"]) < 10.0:
                 continue
             bk_now = float(st["bankroll"])
             if tier == "CORE":
