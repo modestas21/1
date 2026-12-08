@@ -1,6 +1,30 @@
 {
-  "bankroll": 539.66,
+  "bankroll": 519.66,
   "bets": [
+    {
+      "id": "ai_1796760089_47",
+      "d": "2026-12-08 21:45",
+      "m": "Blackburn Rovers vs Norwich",
+      "p": "🔥 AI RIZIKA: 1X - Blackburn Rovers arba Lyg. (Comeback)",
+      "sp": "⚽ Futbolas",
+      "o": 1.85,
+      "s": 10.0,
+      "w": 18.5,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
+    {
+      "id": "ai_1796760089_46",
+      "d": "2026-12-08 21:00",
+      "m": "Chesterfield vs Oldham",
+      "p": "🔥 AI RIZIKA: 1X - Chesterfield arba Lyg. (Comeback)",
+      "sp": "⚽ Futbolas",
+      "o": 1.85,
+      "s": 10.0,
+      "w": 18.5,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
     {
       "id": "ai_1796759681_45",
       "d": "2026-12-08 21:00",
@@ -59,7 +83,7 @@
       "s": 35.0,
       "w": 58.1,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:15) [44:42]"
+      "rt": "🔴 LIVE (06:37) [48:44]"
     },
     {
       "id": "ai_1796750708_40",
@@ -71,7 +95,7 @@
       "s": 39.0,
       "w": 66.69,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:55) [27:21]"
+      "rt": "🔴 LIVE (08:15) [27:23]"
     },
     {
       "id": "ai_1796750708_39",
@@ -107,8 +131,9 @@
       "o": 1.73,
       "s": 43.0,
       "w": 74.39,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [94:103]"
+      "st": "Pralaimeta",
+      "rt": "94:103 (❌ -43.00 €)",
+      "settled_ts": 1796760089.3574848
     },
     {
       "id": "ai_1796748676_36",
@@ -119,8 +144,9 @@
       "o": 1.93,
       "s": 45.0,
       "w": 86.85,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [95:88]"
+      "st": "Pralaimeta",
+      "rt": "95:88 (❌ -45.00 €)",
+      "settled_ts": 1796760089.3574848
     },
     {
       "id": "ai_1796747337_35",
@@ -155,7 +181,7 @@
       "s": 16.0,
       "w": 40.0,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (14') [1:0]"
+      "rt": "🔴 LIVE (16') [1:0]"
     },
     {
       "id": "ai_1796746919_33",
