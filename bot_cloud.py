@@ -1050,6 +1050,15 @@ table.mt tbody tr{cursor:pointer}
   table.mt td{display:flex;justify-content:space-between;align-items:center;padding:5px 6px!important;border-bottom:1px dashed #1e293b!important;text-align:right}
   table.mt td:last-child{border-bottom:none!important}
 }
+body.light-mode{background:#f1f5f9;color:#0f172a}
+body.light-mode .card{background:#ffffff;border-color:#cbd5e1;color:#0f172a}
+body.light-mode button{background:#e2e8f0;color:#0f172a;border-color:#cbd5e1}
+body.light-mode button:hover{background:#cbd5e1}
+body.light-mode input,body.light-mode select{background:#ffffff;color:#0f172a;border-color:#94a3b8}
+body.light-mode table.mt{background:#ffffff!important;color:#0f172a!important;border-color:#cbd5e1}
+body.light-mode table.mt th{background:#e2e8f0!important;color:#0369a1!important}
+body.light-mode table.mt tbody tr{background:#ffffff!important}
+body.light-mode table.mt tbody tr td b{color:#0f172a!important}
 </style></head><body>
 <div id="guestLock" style="position:fixed;inset:0;background:#070a10;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="background:#0d121c;border:1px solid #1e293b;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.7)">
@@ -1075,9 +1084,11 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
   <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
   <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b></span>
+  <span>&#128200; ROI: <b id="roiVal" style="color:__ROI_CLR__">__INIT_ROI__%</b></span>
   __STREAK_BADGE__
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
-  <div style="margin-left:auto;display:flex;gap:6px"><button id="sndBtn" onclick="toggleSound()" style="background:#1e293b;color:#94a3b8" title="Garso prane&#353;imai">&#128263; Garsas</button>
+  <div style="margin-left:auto;display:flex;gap:6px"><button id="thmBtn" onclick="toggleTheme()" style="background:#1e293b;color:#fde047" title="Perjungti tem&#261;">&#9728;&#65039; Tema</button>
+    <button id="sndBtn" onclick="toggleSound()" style="background:#1e293b;color:#94a3b8" title="Garso prane&#353;imai">&#128263; Garsas</button>
     <button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
 </div>
 <div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
@@ -1235,6 +1246,7 @@ function rM(){
 }
 function flt(t){
   tg=t;
+  if(t==='ALL'){let fs=document.getElementById('fS'),fl=document.getElementById('fL'),sb=document.getElementById('sB');if(fs)fs.value='';if(fl)fl.value='';if(sb)sb.value='';}
   document.querySelectorAll('#filterBar button[data-tg]').forEach(b=>{
     b.style.outline=(b.dataset.tg===t)?'2px solid #38bdf8':'none';
     b.style.transform=(b.dataset.tg===t)?'scale(1.04)':'scale(1)';
@@ -1356,6 +1368,9 @@ function exportHistCSV(){
   let blob=new Blob(["\uFEFF"+csv.join("\n")],{type:'text/csv;charset=utf-8;'});
   let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai_statymu_istorija.csv';a.click();
 }
+function applyTheme(){let lm=localStorage.getItem('bot_light')==='1';document.body.classList.toggle('light-mode',lm);let b=document.getElementById('thmBtn');if(b)b.innerHTML=lm?'&#127769; Tamsi':'&#9728;&#65039; &#352;viesi';}
+function toggleTheme(){localStorage.setItem('bot_light',localStorage.getItem('bot_light')==='1'?'0':'1');applyTheme();}
+applyTheme();
 updateSndBtn();applyPins();
 rM();apA();
 </script><div id="chartTip" style="display:none;position:fixed;z-index:99999;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 13px;box-shadow:0 12px 28px rgba(0,0,0,0.45);font-size:12px;line-height:1.45;pointer-events:none;min-width:210px;max-width:290px"></div>
@@ -2018,7 +2033,7 @@ def run_cycle(opened):
         .replace("__INIT_BANK__", f"{float(ai_st['bankroll']):.2f}")
         .replace("__INIT_INPLAY__", f"{sum(float(b['s']) for b in ai_st.get('bets', []) if b.get('st') == 'Laukiama'):.2f}")
         .replace("__INIT_CASHOUT__", f"{sum(float(b['w']) for b in ai_st.get('bets', []) if b.get('st') == 'Cashout'):.2f}")
-        .replace("__INIT_TODAY__", f"{t_net_ui:+.2f}")
+        .replace("__INIT_TODAY__", f"{t_net_ui:+.2f}").replace("__INIT_ROI__", f"{h_pct:+.1f}").replace("__ROI_CLR__", h_clr)
         .replace("__TODAY_CLR__", t_clr_ui)
         .replace("__LIVE_CNT__", str(live_cnt_ui))
         .replace("__STREAK_BADGE__", streak_badge_ui)
