@@ -113,10 +113,12 @@ def to_lt_dt(raw_dt, fallback_str):
 
 def match_key(dt_str, home, away):
     h_l, a_l = str(home).lower(), str(away).lower()
-    age = "u19" if ("u19" in h_l or "u21" in h_l or "u23" in h_l or "(w)" in h_l) else "main"
-    syn = {"psg": "paris", "saintgermain": "paris", "utd": "united", "munchen": "bayern", "munich": "bayern", "internazionale": "inter"}
+    age = "u19" if ("u19" in h_l or "u21" in h_l or "u23" in h_l) else "main"
+    syn = {"psg": "paris", "saintgermain": "paris", "utd": "united", "munchen": "bayern", "munich": "bayern", "internazionale": "inter", "qpr": "queens"}
     def root(t):
-        toks = [syn.get(w, w) for w in norm_team(t).split() if len(w) > 1]
+        t_clean = "".join(c for c in unicodedata.normalize("NFD", str(t).lower()) if unicodedata.category(c) != "Mn")
+        t_clean = re.sub(r"\(w\)|\bwomen\b", "", t_clean)
+        toks = [syn.get(w, w) for w in norm_team(t_clean).split() if len(w) > 1 and w not in ("al", "el", "de", "la", "cd", "ud", "cf", "real")]
         return toks[0] if toks else ""
     return (str(dt_str)[:10], age, root(home), root(away))
 
