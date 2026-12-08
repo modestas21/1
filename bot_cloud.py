@@ -953,7 +953,7 @@ function settleLocalBets(){
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td');
     if(tds.length>=10){
-      let mn=tds[4].innerText.split('|').pop().trim(),res=tds[9].innerText.trim();
+      let mn=tds[3].innerText.replace(/^LIVE\s*/,'').replace(/^[⚽🏀]\s*/,'').trim(),res=tds[8].innerText.trim();
       rmap[mn]=res;
     }
   });
