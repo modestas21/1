@@ -1037,7 +1037,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 button{font-weight:600;border-radius:7px;border:1px solid #263147;padding:6px 11px;cursor:pointer;background:#141c2b;color:#cbd5e1;font-size:12px}button:hover{background:#1e293b;color:#fff}
 input,select{border-radius:6px;border:1px solid #263147;background:#080c14;color:#e2e8f0;padding:5px 8px;font-size:12px}
 @keyframes rPulse{0%,100%{background-color:#1c0d12}50%{background-color:#2b121a}}
-@keyframes yPulse{0%,100%{background-color:#261e09;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.35)}50%{background-color:#42330d;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.85)}}.yellow-blink{animation:yPulse 1.8s infinite ease-in-out!important;color:#fde047!important}.risky-glow,table.mt td[style*='#241015']{animation:rPulse 2.5s infinite ease-in-out!important;color:#fca5a5!important}
+@keyframes yPulse{0%,100%{background-color:#261e09;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.35)}50%{background-color:#42330d;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.85)}}.yellow-blink{animation:yPulse 1.8s infinite ease-in-out!important;color:#fde047!important}
+@keyframes gFlash{0%,100%{background-color:#065f46}50%{background-color:#10b981;color:#fff}}.goal-flash{animation:gFlash 1.5s infinite ease-in-out!important}.risky-glow,table.mt td[style*='#241015']{animation:rPulse 2.5s infinite ease-in-out!important;color:#fca5a5!important}
 table.mt{width:100%;background:#0d121c!important;color:#cbd5e1!important;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #1a2234;font-size:12.5px}
 table.mt th{background:#090d14!important;color:#38bdf8!important;padding:9px 6px!important;text-align:left;font-size:11px;text-transform:uppercase;border-bottom:1px solid #1a2234!important}
 table.mt td{padding:9px 8px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
@@ -1073,6 +1074,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
   <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
+  <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b></span>
   __STREAK_BADGE__
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
   <div style="margin-left:auto;display:flex;gap:6px"><button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
@@ -1103,7 +1105,7 @@ __TOP3_BOX__
   <button data-tg="UEL" onclick="flt('UEL')" style="background:#c2410c;color:#ffedd5">&#128992; Europa League</button>
   <span style="color:#334155">|</span>
   <button data-tg="GREEN" onclick="flt('GREEN')" style="background:#052e16;color:#4ade80">&#128994; GREEN</button>
-  <button data-tg="LIVE" onclick="flt('LIVE')" style="background:#450a0a;color:#fca5a5">&#128308; LIVE</button>
+  <button data-tg="LIVE" onclick="flt('LIVE')" style="background:#450a0a;color:#fca5a5">&#128308; LIVE (__LIVE_CNT__)</button>
   <button data-tg="YELLOW" onclick="flt('YELLOW')" style="background:#422006;color:#facc15">&#128993; MEDIUM</button>
   <button data-tg="RED" onclick="flt('RED')" style="background:#4c0519;color:#fb7185">&#128308; RISKY</button>
   <span style="color:#334155">|</span>
@@ -1288,7 +1290,19 @@ function silentRefresh(){
   fetch(location.href.split('?')[0]+'?t='+Date.now()).then(r=>r.text()).then(htmlTxt=>{
     let doc=new DOMParser().parseFromString(htmlTxt,'text/html');
     let newWrap=doc.getElementById('mainTblWrap'),oldWrap=document.getElementById('mainTblWrap');
-    if(newWrap&&oldWrap){let wasDisp=oldWrap.style.display;oldWrap.innerHTML=newWrap.innerHTML;oldWrap.style.display=wasDisp;}
+    if(newWrap&&oldWrap){
+      let prevScores={};
+      oldWrap.querySelectorAll('table.mt tbody tr').forEach(tr=>{let tds=tr.querySelectorAll('td');if(tds.length>=9)prevScores[tds[3].innerText.trim()]=tds[8].innerText.trim();});
+      let wasDisp=oldWrap.style.display;oldWrap.innerHTML=newWrap.innerHTML;oldWrap.style.display=wasDisp;
+      oldWrap.querySelectorAll('table.mt tbody tr').forEach(tr=>{
+        let tds=tr.querySelectorAll('td');
+        if(tds.length>=9){
+          let k=tds[3].innerText.trim(),nv=tds[8].innerText.trim();
+          if(prevScores[k]&&prevScores[k]!==nv&&nv.includes(':')){tr.classList.add('goal-flash');setTimeout(()=>tr.classList.remove('goal-flash'),10000);}
+        }
+      });
+    }
+    let nt=doc.getElementById('todayPnlVal'),ot=document.getElementById('todayPnlVal');if(nt&&ot){ot.innerHTML=nt.innerHTML;ot.style.color=nt.style.color;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
     if(nh&&oh){oh.innerHTML=nh.innerHTML;if(activeHistDay!=='ALL'){let b=oh.querySelector('.day-btn[data-day="'+activeHistDay+'"]');filterHistDay(activeHistDay,b);}}
     let nb=doc.getElementById('histBtn'),ob=document.getElementById('histBtn');
@@ -1397,6 +1411,8 @@ document.addEventListener('click',function(e){
   document.getElementById('matchModal').style.display='flex';
 });
 </script>
+<button id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" style="display:none;position:fixed;right:18px;bottom:18px;z-index:9990;background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 14px;box-shadow:0 8px 20px rgba(0,0,0,0.5);font-size:12px">&#11014;&#65039; &#302; vir&#353;&#371;</button>
+<script>window.addEventListener('scroll',()=>{let b=document.getElementById('topBtn');if(b)b.style.display=window.scrollY>320?'block':'none';});</script>
 </body></html>"""
 
 
@@ -1947,6 +1963,10 @@ def run_cycle(opened):
             )
         top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}</div>"
 
+    t_net_ui = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []) if str(b.get("d", "")).startswith(today_str))
+    t_clr_ui = "#4ade80" if t_net_ui > 0 else ("#f87171" if t_net_ui < 0 else "#94a3b8")
+    live_cnt_ui = int((df["Rezultatas"].str.contains("LIVE", na=False)).sum())
+
     html_out = (
         HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
         .replace("__OPT_SALYS__", opt_s)
@@ -1959,6 +1979,9 @@ def run_cycle(opened):
         .replace("__INIT_BANK__", f"{float(ai_st['bankroll']):.2f}")
         .replace("__INIT_INPLAY__", f"{sum(float(b['s']) for b in ai_st.get('bets', []) if b.get('st') == 'Laukiama'):.2f}")
         .replace("__INIT_CASHOUT__", f"{sum(float(b['w']) for b in ai_st.get('bets', []) if b.get('st') == 'Cashout'):.2f}")
+        .replace("__INIT_TODAY__", f"{t_net_ui:+.2f}")
+        .replace("__TODAY_CLR__", t_clr_ui)
+        .replace("__LIVE_CNT__", str(live_cnt_ui))
         .replace("__STREAK_BADGE__", streak_badge_ui)
         .replace("__MAIN_TABLE__", main_table_html)
         .replace("__AI_JSON__", ai_json_safe)
