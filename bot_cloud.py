@@ -1394,7 +1394,7 @@ def run_cycle(opened):
             old_df = pd.read_csv(HISTORY_FILE)
             for _, orow in old_df.iterrows():
                 obm = str(orow.get("Rungtynes", "")).split("|")[-1].strip()
-                okh = f"{str(orow.get('Data_LT', ''))[:10]}__{obm}"
+                okh = str(match_key(orow.get("Data_LT", ""), *(obm.split(" vs ") + ["", ""])[:2]))
                 if obm:
                     hist_map[okh] = {
                         "Data_LT": str(orow.get("Data_LT", "")),
@@ -1409,7 +1409,7 @@ def run_cycle(opened):
 
     for b in ai_st.get("bets", []):
         bm = str(b.get("m", "")).split("|")[-1].strip()
-        kh = f"{str(b.get('d', ''))[:10]}__{bm}"
+        kh = str(match_key(b.get("d", ""), *(bm.split(" vs ") + ["", ""])[:2]))
         old_lg = hist_map.get(kh, {}).get("Lyga", "")
         lg_match = next((r["Lyga"] for _, r in df_all.iterrows() if str(r["Rungtynes"]).split("|")[-1].strip() == bm), old_lg or "AI Pick")
         hist_map[kh] = {

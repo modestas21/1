@@ -1,5 +1,5 @@
 {
-  "bankroll": 557.22,
+  "bankroll": 588.22,
   "bets": [
     {
       "id": "ai_1796747309_35",
@@ -55,17 +55,6 @@
       "w": 44.08,
       "st": "Laukiama",
       "rt": "🔴 LIVE (45') [1:0]"
-    },
-    {
-      "id": "ai_1796746919_30",
-      "d": "2026-12-08 17:00",
-      "m": "Atletico Madrid (W) vs CD Tenerife (W)",
-      "p": "🔴 AI LIVE: 1 - Atletico Madrid (W) (LIVE 1:0)",
-      "o": 1.52,
-      "s": 31.0,
-      "w": 47.12,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (69') [1:0]"
     },
     {
       "id": "ai_1796746919_29",
