@@ -1,6 +1,17 @@
 {
-  "bankroll": 725.52,
+  "bankroll": 734.87,
   "bets": [
+    {
+      "id": "ai_1796745596_27",
+      "d": "2026-12-08 16:30",
+      "m": "Cd Lunda Sul vs Primeiro De Agosto",
+      "p": "🔥 AI RIZIKA: OVER 0.5 (Velyvas ivartis)",
+      "o": 1.92,
+      "s": 11.0,
+      "w": 21.12,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
     {
       "id": "ai_1796745325_26",
       "d": "2026-12-08 17:00",
@@ -54,8 +65,9 @@
       "o": 1.85,
       "s": 11.0,
       "w": 20.35,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90+5') [3:1]"
+      "st": "Laimeta",
+      "rt": "3:2 (✅ +20.35 €)",
+      "settled_ts": 1796745596.8239717
     },
     {
       "id": "ai_1796682636_21",
