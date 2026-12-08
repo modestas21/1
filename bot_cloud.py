@@ -1083,7 +1083,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
   <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
-  <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b></span>
+  <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b> <span style="font-size:11px;color:#94a3b8">(__GUARD_TXT__)</span></span>
   <span>&#128200; ROI: <b id="roiVal" style="color:__ROI_CLR__">__INIT_ROI__%</b></span>
   __STREAK_BADGE__
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
@@ -1118,6 +1118,7 @@ __TOP3_BOX__
   <span style="color:#334155">|</span>
   <button data-tg="GREEN" onclick="flt('GREEN')" style="background:#052e16;color:#4ade80">&#128994; GREEN</button>
   <button data-tg="LIVE" onclick="flt('LIVE')" style="background:#450a0a;color:#fca5a5">&#128308; LIVE (__LIVE_CNT__)</button>
+  <button data-tg="NEXT3H" onclick="flt('NEXT3H')" style="background:#1e3a8a;color:#93c5fd">&#9200; Per 3 val.</button>
   <button data-tg="YELLOW" onclick="flt('YELLOW')" style="background:#422006;color:#facc15">&#128993; MEDIUM</button>
   <button data-tg="RED" onclick="flt('RED')" style="background:#4c0519;color:#fb7185">&#128308; RISKY</button>
   <span style="color:#334155">|</span>
@@ -1273,6 +1274,7 @@ function apF(){
       ||(tg==='UEL'&&lg.includes('uefa europa league'))
       ||(tg==='UECL'&&lg.includes('uefa conference league'))
       ||(tg==='LIVE'&&(t.includes('LIVE')||res.includes('LIVE')))
+      ||(tg==='NEXT3H'&&(()=>{let dtM=Date.parse(tds[0].innerText.trim().replace(' ','T'));let df=(dtM-Date.now())/60000;return !isNaN(df)&&df>=-15&&df<=180;})())
       ||(['GREEN','YELLOW','RED'].includes(tg)&&riz.startsWith(tg));
     let okS=!s||lg.includes(s)||mt.includes(s);
     let okL=!l||lg===l||lg.includes(l);
@@ -1461,7 +1463,9 @@ document.addEventListener('click',function(e){
     '<div><b>AI Statymas:</b> <span style="color:#4ade80">'+tds[4].innerText+'</span></div>'
     +'<div><b>Koeficientas:</b> <span style="color:#38bdf8">'+tds[5].innerText+'</span> &nbsp;|&nbsp; <b>Tikimybė:</b> '+tds[6].innerText+'</div>'
     +'<div><b>Over / Under:</b> '+tds[7].innerText+'</div>'
-    +'<div><b>Būsena / Rezultatas:</b> '+tds[8].innerText+'</div>';
+    +'<div><b>Būsena / Rezultatas:</b> '+tds[8].innerText+'</div>'
+    +'<div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;color:#93c5fd;font-size:11.5px">&#129504; <b>AI Verdiktas:</b> '
+    +(parseFloat(tds[6].innerText)>=65?'Aukšto patikimumo pasirinkimas su stipriu statistiniu pranašumu.':'Subalansuotas vertės statymas pagal rinkos koeficientus.')+'</div>';
   document.getElementById('matchModal').style.display='flex';
 });
 </script>
@@ -2020,6 +2024,7 @@ def run_cycle(opened):
     t_net_ui = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []) if str(b.get("d", "")).startswith(today_str))
     t_clr_ui = "#4ade80" if t_net_ui > 0 else ("#f87171" if t_net_ui < 0 else "#94a3b8")
     live_cnt_ui = int((df["Rezultatas"].str.contains("LIVE", na=False)).sum())
+    guard_txt_ui = "🛑 Take-Profit" if t_net_ui >= 120.0 else ("🛑 Stop-Loss" if t_net_ui <= -80.0 else "🟢 Aktyvus")
 
     html_out = (
         HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
@@ -2035,7 +2040,7 @@ def run_cycle(opened):
         .replace("__INIT_CASHOUT__", f"{sum(float(b['w']) for b in ai_st.get('bets', []) if b.get('st') == 'Cashout'):.2f}")
         .replace("__INIT_TODAY__", f"{t_net_ui:+.2f}").replace("__INIT_ROI__", f"{h_pct:+.1f}").replace("__ROI_CLR__", h_clr)
         .replace("__TODAY_CLR__", t_clr_ui)
-        .replace("__LIVE_CNT__", str(live_cnt_ui))
+        .replace("__LIVE_CNT__", str(live_cnt_ui)).replace("__GUARD_TXT__", guard_txt_ui)
         .replace("__STREAK_BADGE__", streak_badge_ui)
         .replace("__MAIN_TABLE__", main_table_html)
         .replace("__AI_JSON__", ai_json_safe)
