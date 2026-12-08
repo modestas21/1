@@ -692,6 +692,39 @@ def manage_bankroll(df_all):
                     pass
             elif "LIVE" in res:
                 b["rt"] = res
+                try:
+                    m_min = re.search(r"LIVE [(]([0-9]+)", res)
+                    c_min = int(m_min.group(1)) if m_min else 0
+                    sc_m = re.search(r"\[(\d+):(\d+)\]", res)
+                    if sc_m and c_min >= 58:
+                        hg, ag = int(sc_m.group(1)), int(sc_m.group(2))
+                        stk_v = float(b["s"])
+                        win_v = float(b["w"])
+                        co_val = None
+                        co_why = ""
+                        # A) Pelno apsauga: pirmauja tik 1 ivarciu po 70' min. -> uzrakinam garantuota pliusa!
+                        if 70 <= c_min <= 86 and ((pk.startswith("1 -") and hg - ag == 1) or (pk.startswith("2 -") and ag - hg == 1)):
+                            co_val = round(stk_v + (win_v - stk_v) * 0.68, 2)
+                            co_why = f"{c_min}' {hg}:{ag}"
+                        # B) Gelbejimo Cashout: OVER 2.5, bet 62'-76' min. vis dar 0:0 -> susigrazinam ~45% sumos!
+                        elif 62 <= c_min <= 76 and "OVER 2.5" in pk and (hg + ag) == 0:
+                            co_val = round(stk_v * 0.45, 2)
+                            co_why = f"{c_min}' 0:0"
+                        # C) Gelbejimo Cashout: statyta uz pergale, bet 62'-78' min. atsilieka 1 ivarciu -> susigrazinam ~35% sumos!
+                        elif 62 <= c_min <= 78 and ((pk.startswith("1 -") and ag - hg == 1) or (pk.startswith("2 -") and hg - ag == 1)):
+                            co_val = round(stk_v * 0.35, 2)
+                            co_why = f"{c_min}' {hg}:{ag}"
+                        if co_val is not None and co_val > 0:
+                            diff_co = round(co_val - stk_v, 2)
+                            b["st"] = "Cashout"
+                            b["settled_ts"] = time.time()
+                            b["w"] = co_val
+                            if "CASHOUT" not in str(b.get("m", "")):
+                                b["m"] = f"{b['m']} [CASHOUT]"
+                            b["rt"] = f"💰 CASHOUT ({co_why} | {diff_co:+.2f} €)"
+                            st["bankroll"] = round(float(st["bankroll"]) + co_val, 2)
+                except Exception:
+                    pass
         elif b.get("st") == "Laukiama":
             try:
                 dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
@@ -723,7 +756,7 @@ def manage_bankroll(df_all):
     jau = {str(b.get("m", "")).split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
     today_net = sum(
-        (float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
+        (float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
         for b in st.get("bets", []) if str(b.get("d", "")).startswith(today_d)
     )
     if len(akt) < 16 and float(st["bankroll"]) >= 10.0 and -80.0 < today_net < 120.0:
@@ -855,7 +888,7 @@ def manage_bankroll(df_all):
     # Automatinis dublikatu saugiklis pries issaugant
     _seen_b, _clean_b = set(), []
     for _b in st.get("bets", []):
-        _pts = str(_b.get("m", "")).split("|")[-1].strip().split(" vs ")
+        _pts = str(_b.get("m", "")).replace(" [CASHOUT]", "").split("|")[-1].strip().split(" vs ")
         _dk = match_key(_b.get("d", ""), _pts[0], _pts[1]) if len(_pts) == 2 else (str(_b.get("d", ""))[:10], str(_b.get("m", "")).lower())
         if _dk not in _seen_b:
             _seen_b.add(_dk)
@@ -909,6 +942,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
 <div class="card flex">
   <span>&#128176; BANKROLL: <b id="bankVal" style="color:#4ade80;font-size:17px">__INIT_BANK__ &#8364;</b></span>
   <span>&#128202; Aktyviuose: <b id="inPlayVal">__INIT_INPLAY__ &#8364;</b></span>
+  <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
   <span id="liveClock" style="color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s)</span>
   <div style="margin-left:auto;display:flex;gap:6px"><button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button><button id="adminBtn" onclick="toggleAdmin()" style="background:#b45309">&#128274; Admin (Statyti)</button></div>
 </div>
@@ -1028,14 +1062,17 @@ function rM(){
   a.forEach(x=>{
     let tr=document.createElement('tr');
     if(String(x.p).includes('RIZIKA')&&x.st==='Laukiama')tr.className='risky-glow';
-    [x.d,x.m,x.p,'@'+x.o,Number(x.s).toFixed(2)+' \u20ac',Number(x.w).toFixed(2)+' \u20ac',x.rt].forEach(v=>{
+    let winTxt=(x.st==='Cashout')?('Cashout: '+Number(x.w).toFixed(2)+' \u20ac'):(Number(x.w).toFixed(2)+' \u20ac');
+    if(x.st==='Cashout')tr.style.background='#0c1e38';
+    [x.d,x.m,x.p,'@'+x.o,Number(x.s).toFixed(2)+' \u20ac',winTxt,x.rt].forEach(v=>{
       let td=document.createElement('td');td.style.padding='5px';td.textContent=v;tr.appendChild(td);
     });
     bd.appendChild(tr);
   });
-  let totS=a.reduce((s,x)=>s+Number(x.s||0),0),totW=a.reduce((s,x)=>s+Number(x.w||0),0),wonW=a.filter(x=>x.st==='Laimeta').reduce((s,x)=>s+Number(x.w||0),0);
+  let totS=a.reduce((s,x)=>s+Number(x.s||0),0),totW=a.reduce((s,x)=>s+Number(x.w||0),0),wonW=a.filter(x=>x.st==='Laimeta').reduce((s,x)=>s+Number(x.w||0),0),coW=AI.bets.filter(x=>x.st==='Cashout').reduce((s,x)=>s+Number(x.w||0),0);
+  let cv=document.getElementById('cashoutVal');if(cv)cv.innerText=coW.toFixed(2)+' \u20ac';
   let ftr=document.createElement('tr');ftr.style.background='#0f172a';ftr.style.fontWeight='bold';
-  ftr.innerHTML='<td colspan="4" style="text-align:right;color:#94a3b8;padding:7px;">I\u0160 VISO PASTATYTA:</td><td style="color:#38bdf8;padding:7px;">'+totS.toFixed(2)+' \u20ac</td><td style="color:#4ade80;padding:7px;">'+totW.toFixed(2)+' \u20ac</td><td style="color:#e2e8f0;padding:7px;">I\u0161mok\u0117ta: '+wonW.toFixed(2)+' \u20ac</td>';
+  ftr.innerHTML='<td colspan="4" style="text-align:right;color:#94a3b8;padding:7px;">I\u0160 VISO PASTATYTA:</td><td style="color:#38bdf8;padding:7px;">'+totS.toFixed(2)+' \u20ac</td><td style="color:#4ade80;padding:7px;">'+totW.toFixed(2)+' \u20ac</td><td style="color:#e2e8f0;padding:7px;">I\u0161mok\u0117ta: '+wonW.toFixed(2)+' \u20ac | Cashout: '+coW.toFixed(2)+' \u20ac</td>';
   bd.appendChild(ftr);
 }
 function flt(t){
@@ -1153,7 +1190,11 @@ function filterHistDay(dayStr,btn){
     if(show){
       let mStk=sp.match(/\|\s*([0-9.]+)\s*EUR/i);
       let sVal=mStk?parseFloat(mStk[1]):0;
-      if(st.includes('PRALAIM')){
+      if(st.includes('CASHOUT')){
+        stk+=sVal;
+        let mDiff=rt.match(/([+-][0-9.]+)\s*\u20ac/);
+        if(mDiff)net+=parseFloat(mDiff[1]);
+      }else if(st.includes('PRALAIM')){
         l++;stk+=sVal;net-=sVal;
       }else if(st.includes('LAIM')){
         w++;stk+=sVal;
@@ -1595,6 +1636,8 @@ def run_cycle(opened):
         if sv_st == "Laimeta":
             wc += 1
             bg, bd = "#064e3b", "&#9989; LAIM&#278;JO"
+        elif sv_st == "Cashout":
+            bg, bd = "#1e3a8a", "&#128176; CASHOUT"
         elif sv_st == "Pralaimeta":
             lc += 1
             bg, bd = "#450a0a", "&#10060; PRALAIM&#278;JO"
@@ -1610,19 +1653,19 @@ def run_cycle(opened):
             f"<td style='padding:5px'>{bd}</td></tr>"
         )
 
-    h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") == "Laimeta" else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
+    h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
     h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
     h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
     h_clr = "#4ade80" if h_net > 0 else ("#f87171" if h_net < 0 else "#94a3b8")
     # Kaupiamojo pelno SVG grafikas + balta issokanti lentele ant kiekvieno tasko
-    settled_chrono = [b for b in reversed(ai_st.get("bets", [])) if b.get("st") in ("Laimeta", "Pralaimeta", "Grazinta")]
+    settled_chrono = [b for b in reversed(ai_st.get("bets", [])) if b.get("st") in ("Laimeta", "Pralaimeta", "Grazinta", "Cashout")]
     pts_data = [{"dt": "Pradzia", "match": "Pradinis balansas", "pick": "Startas (1000.00 EUR)", "delta": 0.0, "bal": 0.0, "day": ""}]
     daily_pnl = {today_str: 0.0}
     cur_v = 0.0
     for b in settled_chrono:
         d_day = str(b.get("d", ""))[:10] or "Kita"
         delta = 0.0
-        if b.get("st") == "Laimeta":
+        if b.get("st") in ("Laimeta", "Cashout"):
             delta = float(b["w"]) - float(b["s"])
         elif b.get("st") == "Pralaimeta":
             delta = -float(b["s"])
@@ -1739,6 +1782,7 @@ def run_cycle(opened):
         .replace("__UPDATED__", now_hms)
         .replace("__INIT_BANK__", f"{float(ai_st['bankroll']):.2f}")
         .replace("__INIT_INPLAY__", f"{sum(float(b['s']) for b in ai_st.get('bets', []) if b.get('st') == 'Laukiama'):.2f}")
+        .replace("__INIT_CASHOUT__", f"{sum(float(b['w']) for b in ai_st.get('bets', []) if b.get('st') == 'Cashout'):.2f}")
         .replace("__MAIN_TABLE__", main_table_html)
         .replace("__AI_JSON__", ai_json_safe)
     )
