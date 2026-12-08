@@ -838,6 +838,16 @@ def manage_bankroll(df_all):
             })
             jau.add(mn); jau.add(match_key(dv, *(mn.split(" vs ") + ["", ""])[:2]))
 
+    # Automatinis dublikatu saugiklis pries issaugant
+    _seen_b, _clean_b = set(), []
+    for _b in st.get("bets", []):
+        _pts = str(_b.get("m", "")).split("|")[-1].strip().split(" vs ")
+        _dk = match_key(_b.get("d", ""), _pts[0], _pts[1]) if len(_pts) == 2 else (str(_b.get("d", ""))[:10], str(_b.get("m", "")).lower())
+        if _dk not in _seen_b:
+            _seen_b.add(_dk)
+            _clean_b.append(_b)
+    st["bets"] = _clean_b
+
     with open(BANKROLL_FILE, "w", encoding="utf-8") as f:
         json.dump(st, f, ensure_ascii=False, indent=2)
     return st
@@ -1073,6 +1083,10 @@ function silentRefresh(){
     if(nb&&ob)ob.innerHTML=nb.innerHTML;
     let nm=doc.getElementById('mainHdr'),om=document.getElementById('mainHdr');
     if(nm&&om)om.innerHTML=nm.innerHTML;
+    let bv=doc.getElementById('bankVal'),obv=document.getElementById('bankVal');
+    if(bv&&obv)obv.innerHTML=bv.innerHTML;
+    let iv=doc.getElementById('inPlayVal'),oiv=document.getElementById('inPlayVal');
+    if(iv&&oiv)oiv.innerHTML=iv.innerHTML;
     let ad=doc.getElementById('aiData');
     if(ad){try{AI=JSON.parse(ad.textContent);rM();}catch(e){}}
     apA();apF();
@@ -1611,7 +1625,7 @@ def run_cycle(opened):
                 st_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=SITE_DIR)
                 if st_res.returncode != 0:
                     subprocess.run(["git", "commit", "-m", "live stats update", "--quiet"], cwd=SITE_DIR, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    subprocess.run(["git", "push", "-f", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(["git", "push", "-f", "origin", "main", "--quiet"], cwd=SITE_DIR, check=True, timeout=35, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     LAST_GIT_PUSH = now_ts
                     print(" -> GitHub svetaine atnaujinta!")
             except Exception as ge:
