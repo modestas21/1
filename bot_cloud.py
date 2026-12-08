@@ -604,6 +604,59 @@ def is_within_12h(dt_str):
     except Exception:
         return True
 
+ODDS_HIST_FILE = os.path.join(DATA_DIR, "odds_history.json")
+
+def update_smart_money(df_all):
+    oh = {}
+    if os.path.exists(ODDS_HIST_FILE):
+        try:
+            oh = json.load(open(ODDS_HIST_FILE, encoding="utf-8"))
+        except Exception:
+            oh = {}
+    sm_drops = {}
+    for _, r in df_all.iterrows():
+        if not bool(r.get("_has_odds", False)):
+            continue
+        k = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
+        cur_o = float(r["Koeficientas"] or 0)
+        if cur_o <= 1.01:
+            continue
+        if k not in oh:
+            oh[k] = {"open": cur_o, "ts": time.time()}
+        else:
+            op = float(oh[k].get("open", cur_o))
+            if op > cur_o and ((op - cur_o) / op) >= 0.08:
+                sm_drops[k] = round(((op - cur_o) / op) * 100, 1)
+    # Isvalome senesnius nei 48 val. irasus
+    now_t = time.time()
+    oh = {k: v for k, v in oh.items() if now_t - float(v.get("ts", now_t)) < 172800}
+    safe_write_json(ODDS_HIST_FILE, oh)
+    return sm_drops
+
+def get_pick_type_multipliers():
+    mults = {"OVER": 1.0, "DNB": 1.0, "DC": 1.0, "HOME": 1.0, "AWAY": 1.0}
+    if not os.path.exists(HISTORY_FILE):
+        return mults
+    try:
+        dfh = pd.read_csv(HISTORY_FILE)
+        bg = dfh[dfh["Statusas"].isin(["Laimeta", "Pralaimeta"])]
+        buckets = {"OVER": [], "DNB": [], "DC": [], "HOME": [], "AWAY": []}
+        for _, r in bg.iterrows():
+            sp = str(r.get("Spejimas_Kodas", ""))
+            won = 1 if r.get("Statusas") == "Laimeta" else 0
+            if "OVER" in sp or "UNDER" in sp: buckets["OVER"].append(won)
+            elif "DNB" in sp: buckets["DNB"].append(won)
+            elif "1X" in sp or "X2" in sp: buckets["DC"].append(won)
+            elif ": 1 -" in sp: buckets["HOME"].append(won)
+            elif ": 2 -" in sp: buckets["AWAY"].append(won)
+        for k, arr in buckets.items():
+            if len(arr) >= 3:
+                wr = sum(arr) / len(arr)
+                mults[k] = 1.22 if wr >= 0.65 else (0.72 if wr < 0.42 else 1.0)
+    except Exception:
+        pass
+    return mults
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -712,10 +765,16 @@ def manage_bankroll(df_all):
                         elif 60 <= c_min <= 78 and "OVER 2.5" in pk and (hg + ag) == 0:
                             co_val = round(stk_v * 0.45, 2)
                             co_why = f"{c_min}' 0:0"
-                        # C) Gelbejimo Cashout: 1 / 1X arba 2 / X2 atsilieka 1-2 ivarciais tarp 54'-84' min. -> susigrazinam ~35% sumos!
+                        # C) Panic Cashout: komanda pirmaudavo, bet 48'-85' min. varzovai islygino (1:1/2:2) -> iseinam su ~55% sumos!
+                        elif 48 <= c_min <= 85 and b.get("had_lead") and hg == ag:
+                            co_val = round(stk_v * 0.55, 2)
+                            co_why = f"PANIC {c_min}' {hg}:{ag}"
+                        # D) Gelbejimo Cashout: 1 / 1X arba 2 / X2 atsilieka 1-2 ivarciais tarp 54'-84' min. -> susigrazinam ~35% sumos!
                         elif 54 <= c_min <= 84 and ((("1 -" in pk or "1X -" in pk) and ag - hg >= 1) or (("2 -" in pk or "X2 -" in pk) and hg - ag >= 1)):
                             co_val = round(stk_v * 0.35, 2)
                             co_why = f"{c_min}' {hg}:{ag}"
+                        if (pk.startswith("1 -") and hg > ag) or (pk.startswith("2 -") and ag > hg):
+                            b["had_lead"] = True
                         if co_val is not None and co_val > 0:
                             diff_co = round(co_val - stk_v, 2)
                             b["st"] = "Cashout"
@@ -778,6 +837,8 @@ def manage_bankroll(df_all):
 
 
 
+    sm_drops = update_smart_money(df_all)
+    pt_mults = get_pick_type_multipliers()
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
@@ -874,7 +935,11 @@ def manage_bankroll(df_all):
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
             if km < 1.38 or km > 4.60:
                 continue
-            ev_score = (pm / 100.0) * km
+            _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
+            _drop_pct = sm_drops.get(_mk_s, 0.0)
+            ev_score = ((pm / 100.0) * km) + (0.08 if _drop_pct >= 8.0 else 0.0)
+            if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
+                r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
             if 1.38 <= km <= 1.88 and pm >= 60.0 and (not ilv or pm >= 72.0):
                 core_v.append((ev_score + (0.05 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
             elif 1.88 < km <= 2.25 and pm >= 54.0:
@@ -887,8 +952,10 @@ def manage_bankroll(df_all):
             if len([b for b in st["bets"] if b.get("st") == "Laukiama"]) >= 16 or mn in jau or float(st["bankroll"]) < 10.0:
                 continue
             bk_now = float(st["bankroll"])
+            _m_cat = "OVER" if ("OVER" in pn or "UNDER" in pn) else ("DNB" if "DNB" in pn else ("DC" if ("1X" in pn or "X2" in pn) else ("HOME" if pn.startswith("1 -") else "AWAY")))
+            _w_mult = pt_mults.get(_m_cat, 1.0)
             if tier == "CORE":
-                sm = round(min(bk_now, max(18.0, min(30.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12)))), 0)
+                sm = round(min(bk_now, max(15.0, min(36.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12) * _w_mult))), 0)
                 tg = "\u26a1 LIVE SNIPER" if tier == "SNIPER" else ("\U0001F504 COMEBACK" if tier == "COMEBACK" else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"))
             elif tier == "MID":
                 sm = round(min(bk_now, max(16.0, min(30.0, bk_now * 0.025))), 0)
@@ -980,6 +1047,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   </div>
   <table style="width:100%;margin-top:8px;font-size:12px;border-collapse:collapse"><thead><tr style="background:#090d14;color:#38bdf8;text-align:left;font-size:11px;text-transform:uppercase"><th style="padding:6px">Data (LT)</th><th style="padding:6px">Rungtyn&#279;s</th><th style="padding:6px">Statymas</th><th style="padding:6px">Koef.</th><th style="padding:6px">Suma</th><th style="padding:6px">Galimas</th><th style="padding:6px">B&#363;sena / Rezultatas</th></tr></thead><tbody id="myBetsBody"></tbody></table>
 </div>
+__TOP3_BOX__
 <div class="card flex" id="filterBar" style="gap:6px">
   <button data-tg="ALL" onclick="flt('ALL')" style="background:#1e3a8a;color:#fff;border-color:#60a5fa">Visi</button>
   <span style="color:#334155">|</span>
@@ -1799,8 +1867,29 @@ def run_cycle(opened):
     ai_json_safe = json.dumps(ai_st, ensure_ascii=False).replace("</", "<\\/")
     now_hms = datetime.now(LT_TZ).strftime("%H:%M:%S")
 
+    # 🏆 AI DIENOS TOP-3 geriausiu pasiulymu kortele
+    top3_df = df[(df["Rezultatas"] == "Dar neįvyko")].head(3)
+    top3_html = ""
+    if not top3_df.empty:
+        t3_cards = []
+        for _, tr_r in top3_df.iterrows():
+            t3_m = html.escape(strip_tags(tr_r["Rungtynes"]))
+            t3_p = html.escape(str(tr_r["Statymas"]))
+            t3_k = html.escape(str(tr_r["Koeficientas"]))
+            t3_pr = html.escape(str(tr_r["Tikimybe_%"]))
+            t3_dt = html.escape(str(tr_r["Data (LT)"]))
+            t3_cards.append(
+                f"<div style='flex:1;min-width:260px;background:linear-gradient(135deg,#0f172a,#172033);border:1px solid #eab30866;border-radius:9px;padding:9px 12px'>"
+                f"<div style='font-size:10.5px;color:#facc15;font-weight:700'>&#127942; TOP PICK &bull; {t3_dt}</div>"
+                f"<div style='font-weight:800;color:#f8fafc;font-size:12.5px;margin:2px 0'>{t3_m}</div>"
+                f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:12px'>"
+                f"<span style='color:#4ade80;font-weight:700'>{t3_p}</span>"
+                f"<span style='background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:5px;font-weight:700'>@{t3_k} ({t3_pr}%)</span></div></div>"
+            )
+        top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px'>{''.join(t3_cards)}</div>"
+
     html_out = (
-        HTML_TEMPLATE.replace("__COUNT__", str(len(df)))
+        HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
         .replace("__OPT_SALYS__", opt_s)
         .replace("__OPT_LYGOS__", opt_l)
         .replace("__HIST_CNT__", f"{wc}W/{lc}L")
