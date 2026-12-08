@@ -1320,6 +1320,9 @@ function silentRefresh(){
       });
     }
     let nt=doc.getElementById('todayPnlVal'),ot=document.getElementById('todayPnlVal');if(nt&&ot){ot.innerHTML=nt.innerHTML;ot.style.color=nt.style.color;}
+    let nr=doc.getElementById('roiVal'),orv=document.getElementById('roiVal');if(nr&&orv){orv.innerHTML=nr.innerHTML;orv.style.color=nr.style.color;}
+    let nt3=doc.getElementById('top3Box'),ot3=document.getElementById('top3Box');if(nt3&&ot3){ot3.innerHTML=nt3.innerHTML;}
+    let nlb=doc.querySelector('button[data-tg="LIVE"]'),olb=document.querySelector('button[data-tg="LIVE"]');if(nlb&&olb){olb.innerHTML=nlb.innerHTML;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
     if(nh&&oh){oh.innerHTML=nh.innerHTML;if(activeHistDay!=='ALL'){let b=oh.querySelector('.day-btn[data-day="'+activeHistDay+'"]');filterHistDay(activeHistDay,b);}}
     let nb=doc.getElementById('histBtn'),ob=document.getElementById('histBtn');
@@ -2020,7 +2023,7 @@ def run_cycle(opened):
                 f"<span style='color:#4ade80;font-weight:700'>{t3_p}</span>"
                 f"<span style='background:#1e3a8a;color:#93c5fd;padding:2px 7px;border-radius:5px;font-weight:700'>@{t3_k} ({t3_pr}%)</span></div></div>"
             )
-        top3_html = f"<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}<button onclick='placeTop3Combo()' style='background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border:none;border-radius:9px;padding:10px 14px;font-weight:800'>&#9889; Sukurti Dienos Kupon&#261; ({len(t3_cards)}x)</button></div>"
+        top3_html = f"<div id='top3Box' style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}<button onclick='placeTop3Combo()' style='background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border:none;border-radius:9px;padding:10px 14px;font-weight:800'>&#9889; Sukurti Dienos Kupon&#261; ({len(t3_cards)}x)</button></div>"
 
     t_net_ui = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []) if str(b.get("d", "")).startswith(today_str))
     t_clr_ui = "#4ade80" if t_net_ui > 0 else ("#f87171" if t_net_ui < 0 else "#94a3b8")
