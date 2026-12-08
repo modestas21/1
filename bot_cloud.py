@@ -613,10 +613,12 @@ def manage_bankroll(df_all):
         except Exception:
             pass
 
-    rmap = {}
+    rmap, row_lookup = {}, {}
     for _, r in df_all.iterrows():
         mn_full = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
         rmap[mn_full] = str(r["Rezultatas"])
+        row_lookup[mn_full] = r
+        row_lookup[match_key(r["Data (LT)"], r["_home"], r["_away"])] = r
         rmap[match_key(r["Data (LT)"], r["_home"], r["_away"])] = str(r["Rezultatas"])
         pts = mn_full.split(" vs ")
         if len(pts) == 2:
@@ -660,7 +662,7 @@ def manage_bankroll(df_all):
                     b["settled_ts"] = time.time()
                     b["rt"] = f"{' & '.join(parts_rt)} (\u274c -{float(b['s']):.2f} \u20ac)"
             continue
-        bm_clean = str(b.get("m", "")).split("|")[-1].strip()
+        bm_clean = str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").replace(" [PERKEISTA]", "").split("|")[-1].strip()
         b_pts = bm_clean.split(" vs ")
         b_short = ((norm_team(b_pts[0]).split() or [""])[0] + "__" + (norm_team(b_pts[1]).split() or [""])[0]) if len(b_pts) == 2 else bm_clean
         matched_res = rmap.get(bm_clean) or rmap.get(b_short) or (rmap.get(match_key(b.get("d", ""), b_pts[0], b_pts[1])) if len(b_pts) == 2 else None)
@@ -725,7 +727,31 @@ def manage_bankroll(df_all):
                             st["bankroll"] = round(float(st["bankroll"]) + co_val, 2)
                 except Exception:
                     pass
-        elif b.get("st") == "Laukiama":
+        if b.get("st") == "Laukiama" and not b.get("combo"):
+            try:
+                dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
+                sec_to_start = (dt_b - datetime.now(LT_TZ)).total_seconds()
+                if 0 < sec_to_start <= 18000 and not b.get("rebet_5h"):
+                    b_mk = match_key(b.get("d", ""), *(b_pts + ["", ""])[:2]) if len(b_pts) == 2 else bm_clean
+                    cur_r = row_lookup.get(bm_clean) if bm_clean in row_lookup else row_lookup.get(b_mk)
+                    if cur_r is not None and bool(cur_r.get("_has_odds", False)):
+                        new_pick_raw = str(cur_r.get("Statymas", ""))
+                        new_odd = float(cur_r.get("Koeficientas", b.get("o", 1.5)) or b.get("o", 1.5))
+                        old_p_full = str(b.get("p", ""))
+                        tag_prefix = old_p_full.split(":")[0] + ": " if ":" in old_p_full else "🤖 AI VALUE: "
+                        if ("DNB" in tag_prefix) and (new_pick_raw.startswith("1 - ") or new_pick_raw.startswith("2 - ")):
+                            new_pick_raw = "DNB " + new_pick_raw
+                        updated_p = f"{tag_prefix}{new_pick_raw}"
+                        if updated_p != old_p_full or abs(new_odd - float(b.get("o", 0))) >= 0.03:
+                            b["p"] = updated_p
+                            b["o"] = round(new_odd, 2)
+                            b["w"] = round(float(b["s"]) * round(new_odd, 2), 2)
+                            b["m"] = f"{bm_clean} [PERKEISTA]"
+                            b["rt"] = "🔄 PERKEISTA (<=5h iki pradžios)"
+                        b["rebet_5h"] = True
+            except Exception:
+                pass
+        if b.get("st") == "Laukiama" and not matched_res:
             try:
                 dt_b = datetime.strptime(str(b.get("d", ""))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=LT_TZ)
                 if (datetime.now(LT_TZ) - dt_b).total_seconds() > 7500:
@@ -753,7 +779,7 @@ def manage_bankroll(df_all):
 
 
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
-    jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).replace(" [CASHOUT]", "").split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
+    jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
     today_d = datetime.now(LT_TZ).strftime("%Y-%m-%d")
     today_net = sum(
         (float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
@@ -888,7 +914,7 @@ def manage_bankroll(df_all):
     # Automatinis dublikatu saugiklis pries issaugant
     _seen_b, _clean_b = set(), []
     for _b in st.get("bets", []):
-        _pts = str(_b.get("m", "")).replace(" [CASHOUT]", "").split("|")[-1].strip().split(" vs ")
+        _pts = str(_b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split("|")[-1].strip().split(" vs ")
         _dk = match_key(_b.get("d", ""), _pts[0], _pts[1]) if len(_pts) == 2 else (str(_b.get("d", ""))[:10], str(_b.get("m", "")).lower())
         if _dk not in _seen_b:
             _seen_b.add(_dk)
@@ -907,7 +933,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 .card{background:#0d121c;border:1px solid #1a2234;border-radius:10px;padding:11px 16px;margin-bottom:10px}.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button{font-weight:600;border-radius:7px;border:1px solid #263147;padding:6px 11px;cursor:pointer;background:#141c2b;color:#cbd5e1;font-size:12px}button:hover{background:#1e293b;color:#fff}
 input,select{border-radius:6px;border:1px solid #263147;background:#080c14;color:#e2e8f0;padding:5px 8px;font-size:12px}
-@keyframes rPulse{0%,100%{background-color:#1c0d12}50%{background-color:#2b121a}}.risky-glow,table.mt td[style*='#241015']{animation:rPulse 2.5s infinite ease-in-out!important;color:#fca5a5!important}
+@keyframes rPulse{0%,100%{background-color:#1c0d12}50%{background-color:#2b121a}}
+@keyframes yPulse{0%,100%{background-color:#261e09;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.35)}50%{background-color:#42330d;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.85)}}.yellow-blink{animation:yPulse 1.8s infinite ease-in-out!important;color:#fde047!important}.risky-glow,table.mt td[style*='#241015']{animation:rPulse 2.5s infinite ease-in-out!important;color:#fca5a5!important}
 table.mt{width:100%;background:#0d121c!important;color:#cbd5e1!important;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #1a2234;font-size:12.5px}
 table.mt th{background:#090d14!important;color:#38bdf8!important;padding:9px 6px!important;text-align:left;font-size:11px;text-transform:uppercase;border-bottom:1px solid #1a2234!important}
 table.mt td{padding:9px 8px!important;border-bottom:1px solid #151d2b!important;border-right:none!important;border-left:none!important}table.mt tbody tr:hover td{filter:brightness(1.25)}
@@ -1061,7 +1088,8 @@ function rM(){
   bx.style.display='block';bd.innerHTML='';
   a.forEach(x=>{
     let tr=document.createElement('tr');
-    if(String(x.p).includes('RIZIKA')&&x.st==='Laukiama')tr.className='risky-glow';
+    if((String(x.m).includes('PERKEISTA')||String(x.rt).includes('PERKEISTA'))&&x.st==='Laukiama')tr.className='yellow-blink';
+    else if(String(x.p).includes('RIZIKA')&&x.st==='Laukiama')tr.className='risky-glow';
     let winTxt=(x.st==='Cashout')?('Cashout: '+Number(x.w).toFixed(2)+' \u20ac'):(Number(x.w).toFixed(2)+' \u20ac');
     if(x.st==='Cashout')tr.style.background='#0c1e38';
     [x.d,x.m,x.p,'@'+x.o,Number(x.s).toFixed(2)+' \u20ac',winTxt,x.rt].forEach(v=>{
