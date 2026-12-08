@@ -1,6 +1,66 @@
 {
-  "bankroll": 519.66,
+  "bankroll": 432.16,
   "bets": [
+    {
+      "id": "ai_1796760963_52",
+      "d": "2026-12-08 21:45",
+      "m": "Kidderminster vs Carlisle Utd",
+      "p": "🔴 AI LIVE: 1 - Kidderminster (LIVE 1:0)",
+      "sp": "⚽ Futbolas",
+      "o": 1.52,
+      "s": 19.0,
+      "w": 28.88,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796760963_51",
+      "d": "2026-12-08 21:45",
+      "m": "Swansea vs Bolton",
+      "p": "🔴 AI LIVE: 2 - Bolton (LIVE 0:1)",
+      "sp": "⚽ Futbolas",
+      "o": 1.52,
+      "s": 20.0,
+      "w": 30.4,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796760963_50",
+      "d": "2026-12-08 21:00",
+      "m": "Bolton U21 vs Blackburn U21",
+      "p": "🔴 AI LIVE: 1 - Bolton U21 (LIVE 3:2)",
+      "sp": "⚽ Futbolas",
+      "o": 1.52,
+      "s": 21.0,
+      "w": 31.92,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796760963_49",
+      "d": "2026-12-08 21:00",
+      "m": "Stevenage vs Gillingham",
+      "p": "🔴 AI LIVE: 1 - Stevenage (LIVE 2:1)",
+      "sp": "⚽ Futbolas",
+      "o": 1.52,
+      "s": 22.0,
+      "w": 33.44,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796760963_48",
+      "d": "2026-12-08 20:30",
+      "m": "Sampdoria vs Modena",
+      "p": "🔴 AI LIVE: 1 - Sampdoria (LIVE 1:0)",
+      "sp": "⚽ Futbolas",
+      "o": 1.52,
+      "s": 23.0,
+      "w": 34.96,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796760089_47",
       "d": "2026-12-08 21:45",
@@ -11,67 +71,72 @@
       "s": 10.0,
       "w": 18.5,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (30') [0:1]"
+      "rt": "🔴 LIVE (31') [0:1]"
     },
     {
       "id": "ai_1796760089_46",
       "d": "2026-12-08 21:00",
-      "m": "Chesterfield vs Oldham",
+      "m": "Chesterfield vs Oldham [CASHOUT]",
       "p": "🔥 AI RIZIKA: 1X - Chesterfield arba Lyg. (Comeback)",
       "sp": "⚽ Futbolas",
       "o": 1.85,
       "s": 10.0,
-      "w": 18.5,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (58') [0:1]"
+      "w": 3.5,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (59' 0:1 | -6.50 €)",
+      "settled_ts": 1796760963.3021007
     },
     {
       "id": "ai_1796759681_45",
       "d": "2026-12-08 21:00",
-      "m": "Wigan vs Doncaster",
+      "m": "Wigan vs Doncaster [CASHOUT]",
       "p": "🔥 AI RIZIKA: 1X - Wigan arba Lyg. (Comeback)",
       "sp": "⚽ Futbolas",
       "o": 1.85,
       "s": 10.0,
-      "w": 18.5,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (58') [0:2]"
+      "w": 3.5,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (59' 0:2 | -6.50 €)",
+      "settled_ts": 1796760963.3021007
     },
     {
       "id": "ai_1796758328_44",
       "d": "2026-12-08 21:00",
-      "m": "Fleetwood U21 vs Wolves U21",
+      "m": "Fleetwood U21 vs Wolves U21 [CASHOUT]",
       "p": "🔥 AI RIZIKA: 1X - Fleetwood U21 arba Lyg. (Comeback)",
       "sp": "⚽ Futbolas",
       "o": 1.85,
       "s": 10.0,
-      "w": 18.5,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (58') [1:2]"
+      "w": 3.5,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (59' 1:2 | -6.50 €)",
+      "settled_ts": 1796760963.3021007
     },
     {
       "id": "ai_1796758328_43",
       "d": "2026-12-08 21:00",
-      "m": "Accrington vs Tranmere",
+      "m": "Accrington vs Tranmere [CASHOUT]",
       "p": "🔥 AI RIZIKA: 1X - Accrington arba Lyg. (Comeback)",
       "sp": "⚽ Futbolas",
       "o": 1.85,
       "s": 10.0,
-      "w": 18.5,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (54') [0:2]"
+      "w": 3.5,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (55' 0:2 | -6.50 €)",
+      "settled_ts": 1796760963.3021007
     },
     {
       "id": "ai_1796758328_42",
       "d": "2026-12-08 21:00",
-      "m": "Stockport vs Port Vale",
+      "m": "Stockport vs Port Vale [CASHOUT]",
       "p": "🔥 AI RIZIKA: 1X - Stockport arba Lyg. (Comeback)",
       "sp": "⚽ Futbolas",
       "o": 1.85,
       "s": 10.0,
-      "w": 18.5,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (58') [0:1]"
+      "w": 3.5,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (59' 0:1 | -6.50 €)",
+      "settled_ts": 1796760963.3021007
     },
     {
       "id": "ai_1796750708_41",
@@ -83,7 +148,7 @@
       "s": 35.0,
       "w": 58.1,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (01:52) [62:57]"
+      "rt": "🔴 LIVE (01:42) [62:57]"
     },
     {
       "id": "ai_1796750708_40",
@@ -107,7 +172,7 @@
       "s": 43.0,
       "w": 77.83,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:27) [45:51]"
+      "rt": "🔴 LIVE (04:37) [45:51]"
     },
     {
       "id": "ai_1796749024_38",
@@ -181,7 +246,7 @@
       "s": 16.0,
       "w": 40.0,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (30') [1:0]"
+      "rt": "🔴 LIVE (31') [1:0]"
     },
     {
       "id": "ai_1796746919_33",
