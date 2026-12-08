@@ -952,7 +952,7 @@ function settleLocalBets(){
   let l=JSON.parse(localStorage.getItem(KM)||'[]'),chg=false,rmap={};
   document.querySelectorAll('table.mt tbody tr').forEach(r=>{
     let tds=r.querySelectorAll('td');
-    if(tds.length>=10){
+    if(tds.length>=9){
       let mn=tds[3].innerText.replace(/^LIVE\s*/,'').replace(/^[⚽🏀]\s*/,'').trim(),res=tds[8].innerText.trim();
       rmap[mn]=res;
     }
@@ -1121,7 +1121,7 @@ function filterHistDay(dayStr,btn){
   document.querySelectorAll('#histBody tr').forEach(tr=>{
     let tds=tr.querySelectorAll('td');
     if(!tds.length)return;
-    let dt=tds[0].innerText.trim(),sp=tds[4].innerText,rt=tds[5].innerText,st=tds[6].innerText;
+    let dt=tds[0].innerText.trim(),sp=tds[3].innerText,rt=tds[4].innerText,st=tds[5].innerText;
     let show=(dayStr==='ALL')||dt.startsWith(dayStr);
     tr.style.display=show?'':'none';
     if(show){
