@@ -730,6 +730,62 @@ def learn_from_mistakes():
         pass
     return bad_teams, weak_patterns
 
+def calculate_consensus_score(r, sm_drops, hot_lgs, pt_mults, sm_list):
+    score = 0
+    reasons = []
+    pm = float(r.get("Tikimybe_%", 0) or 0)
+    km = float(r.get("Koeficientas", 1.5) or 1.5)
+    bk = str(r.get("Geriausia Pasiula", ""))
+    lg = str(r.get("Lyga", ""))
+    st_p = str(r.get("Statymas", ""))
+    ilv = "LIVE" in str(r.get("Rezultatas", ""))
+
+    # 1) Keli nepriklausomi saltiniai arba Smart Money kritimas (iki 30 balu)
+    if " vs " in bk:
+        score += 30
+        reasons.append("2+ bukmekeriai")
+    elif bool(r.get("_has_odds", False)):
+        score += 18
+    _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
+    if sm_drops.get(_mk_s, 0.0) >= 8.0:
+        score += 12
+        reasons.append(f"Smart Money -{sm_drops[_mk_s]}%")
+
+    # 2) Tikimybes ir vertes balansas (iki 30 balu)
+    if pm >= 68.0:
+        score += 24
+        reasons.append(f"Tikimybe {pm:.0f}%")
+    elif pm >= 60.0:
+        score += 16
+    if ((pm / 100.0) * km) >= 1.02:
+        score += 10
+        reasons.append("+EV verte")
+
+    # 3) Istorinis lygos ir statymo tipo patikimumas (iki 25 balu)
+    if lg in hot_lgs:
+        score += 15
+        reasons.append("HOT lyga")
+    _m_cat = "OVER" if ("OVER" in st_p or "UNDER" in st_p) else ("DNB" if "DNB" in st_p else ("DC" if ("1X" in st_p or "X2" in st_p) else ("HOME" if "1 -" in st_p else "AWAY")))
+    if pt_mults.get(_m_cat, 1.0) >= 1.15:
+        score += 12
+        reasons.append("Pelningas tipas")
+
+    # 4) Draudimo (1X / X2 / DNB) arba gyvo pranašumo bonusas (iki 15 balu)
+    if "1X -" in st_p or "X2 -" in st_p or "DNB " in st_p:
+        score += 12
+        reasons.append("Apdraustas 1X/DNB")
+    if ilv and pm >= 72.0:
+        score += 12
+        reasons.append("Tvirtas LIVE")
+
+    # Bauda uz jaunimo/draugiskas lygas arba traumu naujienas
+    if any(k in lg.lower() for k in ("u19", "u21", "u23", "youth", "reserve", "friendly", "ncaaw")):
+        score -= 18
+    if "injury" in str(r.get("Naujienos", "")).lower():
+        score -= 10
+
+    return min(100, max(0, score)), " + ".join(reasons[:3])
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -847,6 +903,10 @@ def manage_bankroll(df_all):
                         elif 48 <= c_min <= 85 and b.get("had_lead") and hg == ag:
                             co_val = round(stk_v * 0.55, 2)
                             co_why = f"PANIC {c_min}' {hg}:{ag}"
+                        # C2) Krepsinio finiso apsauga: jei laikas 00:25-03:30 (ketvirtas kelinys) ir musu komanda pirmauja tik 1-4 taskais -> uzrakinam pliusa!
+                        elif ":" in str(m_min.group(1) if m_min else "") or (hg + ag >= 110 and 1 <= c_min <= 3 and (("1 -" in pk and 1 <= hg - ag <= 4) or ("2 -" in pk and 1 <= ag - hg <= 4))):
+                            co_val = round(stk_v + (win_v - stk_v) * 0.72, 2)
+                            co_why = f"Q4 {c_min}:00 {hg}:{ag}"
                         # D) Gelbejimo Cashout: 1 / 1X arba 2 / X2 atsilieka 1-2 ivarciais tarp 54'-84' min. -> susigrazinam ~35% sumos!
                         elif 54 <= c_min <= 84 and ((("1 -" in pk or "1X -" in pk) and ag - hg >= 1) or (("2 -" in pk or "X2 -" in pk) and hg - ag >= 1)):
                             co_val = round(stk_v * 0.35, 2)
@@ -1020,7 +1080,10 @@ def manage_bankroll(df_all):
                 continue
             _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
             _drop_pct = sm_drops.get(_mk_s, 0.0)
-            ev_score = ((pm / 100.0) * km) + (0.08 if _drop_pct >= 8.0 else 0.0) + (0.05 if lg_now in hot_lgs else 0.0)
+            c_score, c_why = calculate_consensus_score(r, sm_drops, hot_lgs, pt_mults, [])
+            if c_score < 72 and not ilv:
+                continue
+            ev_score = ((pm / 100.0) * km) + (c_score / 400.0)
             if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
                 r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
             if 1.35 <= km <= 1.90 and pm >= 56.0 and (not ilv or pm >= 68.0):
