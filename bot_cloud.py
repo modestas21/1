@@ -711,7 +711,7 @@ def learn_from_mistakes():
             if cnt >= 2:
                 bad_teams.add(tn)
         # 2) Statymo tipai su < 48% sekmes istorijoje (bent 4 statymai) -> silpnas sablonas
-        pat_stats = {"OVER":, "UNDER":, "AWAY":, "HOME":, "DC":}
+        pat_stats = {"OVER":, "UNDER":, "AWAY":, "HOME":, "DC": [0, 0]}
         for _, r in bg.iterrows():
             sp = str(r.get("Spejimas_Kodas", ""))
             idx_w = 0 if r.get("Statusas") == "Laimeta" else 1
@@ -998,21 +998,21 @@ def manage_bankroll(df_all):
             lg_now = str(r.get("Lyga", ""))
             if lg_now in banned_lgs:
                 continue
-            if norm_team(r["_home"]) in bad_teams or norm_team(r["_away"]) in bad_teams:
-                continue
-            if ("OVER" in weak_patterns and "OVER" in st_pick and pm < 64.0) or ("AWAY" in weak_patterns and st_pick.startswith("2 -") and pm < 65.0):
-                continue
             has_real_odds = bool(r.get("_has_odds", False))
             if not has_real_odds and not ilv:
                 continue
             sp_now = str(r.get("_sport", "Football"))
             st_pick = str(r.get("Statymas", ""))
+            pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
+            if norm_team(r["_home"]) in bad_teams or norm_team(r["_away"]) in bad_teams:
+                continue
+            if ("OVER" in weak_patterns and "OVER" in st_pick and pm < 64.0) or ("AWAY" in weak_patterns and st_pick.startswith("2 -") and pm < 65.0):
+                continue
             if sp_now == "Basketball" and pm < 64.0:
                 continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
-            pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
             if km < 1.38 or km > 4.60:
                 continue
             _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
@@ -1420,7 +1420,8 @@ function exportHistCSV(){
   let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai_statymu_istorija.csv';a.click();
 }
 function applyTheme(){let lm=localStorage.getItem('bot_light')==='1';document.body.classList.toggle('light-mode',lm);let b=document.getElementById('thmBtn');if(b)b.innerHTML=lm?'&#127769; Tamsi':'&#9728;&#65039; &#352;viesi';}
-function toggleTheme(){localStorage.setItem('bot_light',localStorage.getItem('bot_light')==='1'?'0':'1');document.addEventListener('click',function(e){
+function toggleTheme(){localStorage.setItem('bot_light',localStorage.getItem('bot_light')==='1'?'0':'1');applyTheme();}
+document.addEventListener('click',function(e){
   let th=e.target.closest('table.mt th');
   if(!th)return;
   let idx=Array.from(th.parentNode.children).indexOf(th);
@@ -1438,7 +1439,6 @@ function toggleTheme(){localStorage.setItem('bot_light',localStorage.getItem('bo
   rows.forEach(r=>tb.appendChild(r));
   applyPins();
 });
-applyTheme();}
 applyTheme();
 updateSndBtn();applyPins();
 rM();apA();
