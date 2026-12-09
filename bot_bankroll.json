@@ -1,5 +1,5 @@
 {
-  "bankroll": 576.89,
+  "bankroll": 617.65,
   "bets": [
     {
       "id": "ai_1796843287_64",
@@ -30,15 +30,16 @@
     {
       "id": "ai_1796841595_62",
       "d": "2026-12-09 20:30",
-      "m": "Paderborn Baskets vs Walter Tigers Tubingen",
+      "m": "Paderborn Baskets vs Walter Tigers Tubingen [CASHOUT]",
       "p": "🔴 AI LIVE: 1 - Paderborn Baskets (LIVE 11:10)",
       "sp": "⚽ Futbolas",
       "o": 1.38,
       "s": 32.0,
-      "w": 44.16,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (02:25) [65:60]",
-      "had_lead": true
+      "w": 40.76,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (Q4 00:48 68:65 | +8.76 €)",
+      "had_lead": true,
+      "settled_ts": 1796845533.0311456
     },
     {
       "id": "ai_1796841595_61",
@@ -50,7 +51,7 @@
       "s": 36.0,
       "w": 60.12,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:16) [93:85]",
+      "rt": "🔴 LIVE (06:01) [95:87]",
       "had_lead": true
     },
     {
