@@ -496,6 +496,9 @@ def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, om
             pav = ou_txt if ("OVER 2.5" in pav or "UNDER 2.5" in pav) else pav
             if "AI Stat Model" in bk_src:
                 kof = round(0.94 / sansas, 2)
+    if any(k in str(league).lower() for k in ("ncaaw", "u19", "u21", "u23", "youth", "reserve", "friendly")) and kodas == "2":
+        sansas = min(sansas, 0.48)
+        pav = f"X2 - {away} arba Lyg. (Saugus)" if sport != "Basketball" else f"2 - {away}"
     val_pct = round(((sansas * kof) - 1.0) * 100, 1)
     pas_txt = f"+{val_pct}% ({bk_src})" if val_pct > 2.0 else f"{val_pct:+.1f}% ({bk_src})"
     rizika = "GREEN (Easy)" if (sansas >= 0.54 and kof <= 1.95) else ("YELLOW (Mid)" if sansas >= 0.41 else "RED (Risky)")
@@ -2068,7 +2071,11 @@ def run_cycle(opened):
     now_hms = datetime.now(LT_TZ).strftime("%H:%M:%S")
 
     # 🏆 AI DIENOS TOP-3 geriausiu pasiulymu kortele
-    top3_df = df[(df["Rezultatas"] == "Dar neįvyko")].head(3)
+    _t3_pool = df[(df["Rezultatas"] == "Dar neįvyko") & (df["_has_odds"] == True)].copy()
+    if _t3_pool.empty:
+        _t3_pool = df[(df["Rezultatas"] == "Dar neįvyko")].copy()
+    _t3_pool["_ev"] = pd.to_numeric(_t3_pool["Tikimybe_%"], errors="coerce").fillna(0) * pd.to_numeric(_t3_pool["Koeficientas"], errors="coerce").fillna(1.0)
+    top3_df = _t3_pool.sort_values(by="_ev", ascending=False).head(3)
     top3_html = ""
     if not top3_df.empty:
         t3_cards = []
@@ -2088,10 +2095,14 @@ def run_cycle(opened):
             )
         top3_html = f"<div id='top3Box' style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:stretch'>{''.join(t3_cards)}<button onclick='placeTop3Combo()' style='background:linear-gradient(135deg,#b45309,#d97706);color:#fff;border:none;border-radius:9px;padding:10px 14px;font-weight:800'>&#9889; Sukurti Dienos Kupon&#261; ({len(t3_cards)}x)</button></div>"
 
-    t_net_ui = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []) if str(b.get("d", "")).startswith(today_str))
+    _t_bets = [b for b in ai_st.get("bets", []) if str(b.get("d", "")).startswith(today_str)]
+    t_net_ui = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in _t_bets)
+    _tw = sum(1 for b in _t_bets if b.get("st") == "Laimeta")
+    _tl = sum(1 for b in _t_bets if b.get("st") == "Pralaimeta")
+    _tco = sum(1 for b in _t_bets if b.get("st") == "Cashout")
     t_clr_ui = "#4ade80" if t_net_ui > 0 else ("#f87171" if t_net_ui < 0 else "#94a3b8")
     live_cnt_ui = int((df["Rezultatas"].str.contains("LIVE", na=False)).sum())
-    guard_txt_ui = "🛑 Take-Profit" if t_net_ui >= 120.0 else ("🛑 Stop-Loss" if t_net_ui <= -80.0 else "🟢 Aktyvus")
+    guard_txt_ui = f"{_tw}W/{_tl}L/{_tco}CO • " + ("🛑 Take-Profit" if t_net_ui >= 120.0 else ("🛑 Stop-Loss" if t_net_ui <= -80.0 else "🟢 Aktyvus"))
     max_win_ui = max([0.0] + [float(b["w"]) for b in ai_st.get("bets", []) if b.get("st") == "Laimeta"])
 
     html_out = (
