@@ -1,5 +1,5 @@
 {
-  "bankroll": 623.25,
+  "bankroll": 683.37,
   "bets": [
     {
       "id": "ai_1796843287_64",
@@ -51,9 +51,10 @@
       "o": 1.67,
       "s": 36.0,
       "w": 60.12,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (00:03) [114:109]",
-      "had_lead": true
+      "st": "Laimeta",
+      "rt": "116:109 (✅ +60.12 €)",
+      "had_lead": true,
+      "settled_ts": 1796846937.1546705
     },
     {
       "id": "ai_1796841318_60",
@@ -65,7 +66,7 @@
       "s": 29.0,
       "w": 46.98,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (5') [0:0]",
+      "rt": "🔴 LIVE (7') [0:0]",
       "rebet_5h": true
     },
     {
@@ -595,7 +596,7 @@
       "s": 25.0,
       "w": 50.75,
       "st": "Laukiama",
-      "rt": "Laukia | (6') [0:2]",
+      "rt": "Laukia | (8') [0:2]",
       "combo": [
         {
           "m": "Panathinaikos vs Olympiacos",
