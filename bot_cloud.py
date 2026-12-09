@@ -786,6 +786,21 @@ def calculate_consensus_score(r, sm_drops, hot_lgs, pt_mults, sm_list):
 
     return min(100, max(0, score)), " + ".join(reasons[:3])
 
+def check_live_red_cards():
+    rc_map = {}
+    try:
+        r = requests.get("https://sofascore.com", headers=HEADERS, timeout=6)
+        if r.status_code == 200:
+            for ev in r.json().get("events", []):
+                h_rc = int((ev.get("homeScore") or {}).get("redCards", 0) or 0)
+                a_rc = int((ev.get("awayScore") or {}).get("redCards", 0) or 0)
+                if h_rc > 0 or a_rc > 0:
+                    mk = match_key(datetime.now(LT_TZ).strftime("%Y-%m-%d"), ev["homeTeam"]["name"], ev["awayTeam"]["name"])
+                    rc_map[mk] = (h_rc, a_rc)
+    except Exception:
+        pass
+    return rc_map
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -893,7 +908,12 @@ def manage_bankroll(df_all):
                         co_why = ""
                         if ("1 -" in pk and hg > ag) or ("2 -" in pk and ag > hg) or ("LIVE " in pk):
                             b["had_lead"] = True
-                        if is_bball_clk:
+                        # 0) Raudonos korteles apsauga: jei musu komanda gavo raudona kortele -> momentinis Cashout!
+                        b_rc = rc_map.get(match_key(b.get("d", ""), *(b_pts + ["", ""])[:2]), (0, 0)) if len(b_pts) == 2 else (0, 0)
+                        if (("1 -" in pk or "1X -" in pk) and b_rc[0] > 0) or (("2 -" in pk or "X2 -" in pk) and b_rc[1] > 0):
+                            co_val = round(stk_v * 0.60, 2)
+                            co_why = f"?? RED CARD {hg}:{ag}"
+                        elif is_bball_clk:
                             # Krepsinio Q4 finisas (bendra tasku suma >= 130, likus 0-3 min.)
                             if (hg + ag) >= 130 and 0 <= c_min <= 3:
                                 if ("1 -" in pk and 1 <= hg - ag <= 4) or ("2 -" in pk and 1 <= ag - hg <= 4):
@@ -979,6 +999,7 @@ def manage_bankroll(df_all):
 
 
     sm_drops = update_smart_money(df_all)
+    rc_map = check_live_red_cards()
     pt_mults = get_pick_type_multipliers()
     bad_teams, weak_patterns = learn_from_mistakes()
     streak_mult, _, hot_lgs = get_streak_and_hot_leagues()
@@ -1261,7 +1282,7 @@ function lockGuest(){localStorage.removeItem('guest_ok');document.getElementById
 function isA(){return true;}
 function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
 function apA(){let b=document.getElementById('adminBtn');if(b)b.innerText='Admin Aktyvus';}
-function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
+function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
 function togH(){let e=document.getElementById('hBox');e.style.display=e.style.display==='none'?'block':'none'}
 function togMain(){let e=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(e.style.display==='none'){e.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}else{e.style.display='none';if(ic)ic.innerHTML='&#9654; I&#353;skleisti ('+matchCnt+')';}}
 function placeTop3Combo(){
@@ -1275,7 +1296,7 @@ function placeTop3Combo(){
   if(!s||s<=0)return;
   let l=JSON.parse(localStorage.getItem(KM)||'[]');
   l.unshift({id:'m_'+Date.now(),d:dt,m:names.join(' + '),p:'⚡ DIENOS KUPONAS ('+names.length+'x): '+picks.join(' + '),o:odd,s:s,w:+(s*odd).toFixed(2),st:'Laukiama',rt:'Laukiama...'});
-  localStorage.setItem(KM,JSON.stringify(l));
+  localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);
   rM();
 }
 function placeBetBtn(btn){placeBet(btn.dataset.m,btn.dataset.p,parseFloat(btn.dataset.o),btn.dataset.d,btn.dataset.i)}
@@ -1285,7 +1306,7 @@ function placeBet(m,p,o,d,i){
   if(!s||s<=0)return;
   let l=JSON.parse(localStorage.getItem(KM)||'[]');
   l.unshift({id:'m_'+Date.now(),d:d,m:String(m).split('|').pop().trim(),p:p,o:o,s:s,w:+(s*o).toFixed(2),st:'Laukiama',rt:'Laukiama...'});
-  localStorage.setItem(KM,JSON.stringify(l));
+  localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);
   if(inp)inp.value='';
   rM();
 }
@@ -1319,7 +1340,7 @@ function settleLocalBets(){
       }
     }
   });
-  if(chg)localStorage.setItem(KM,JSON.stringify(l));
+  if(chg)localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);
   return l;
 }
 function rM(){
@@ -1509,6 +1530,16 @@ document.addEventListener('click',function(e){
   applyPins();
 });
 applyTheme();
+async function syncServerState(save){
+  try{
+    if(save){
+      await fetch(/api/state,{method:POST,headers:{Content-Type:application/json},body:JSON.stringify({pins:JSON.parse(localStorage.getItem(pin_m)||[]),manual_bets:JSON.parse(localStorage.getItem(KM)||[])})});
+    }else{
+      let r=await fetch(/api/state);if(r.ok){let d=await r.json();if(Array.isArray(d.pins))localStorage.setItem(pin_m,JSON.stringify(d.pins));if(Array.isArray(d.manual_bets))localStorage.setItem(KM,JSON.stringify(d.manual_bets));applyPins();rM();}
+    }
+  }catch(e){}
+}
+syncServerState(false);
 updateSndBtn();applyPins();
 rM();apA();
 </script><div id="chartTip" style="display:none;position:fixed;z-index:99999;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 13px;box-shadow:0 12px 28px rgba(0,0,0,0.45);font-size:12px;line-height:1.45;pointer-events:none;min-width:210px;max-width:290px"></div>
@@ -2171,6 +2202,17 @@ def run_cycle(opened):
     guard_txt_ui = f"{_tw}W/{_tl}L/{_tco}CO • " + ("🛑 Take-Profit" if t_net_ui >= 120.0 else ("🛑 Stop-Loss" if t_net_ui <= -80.0 else "🟢 Aktyvus"))
     max_win_ui = max([0.0] + [float(b["w"]) for b in ai_st.get("bets", []) if b.get("st") == "Laimeta"])
 
+    cut_12h = time.time() - 43200
+    b_12h = [b for b in ai_st.get("bets", []) if float(b.get("settled_ts", 0) or 0) >= cut_12h and b.get("st") in ("Laimeta", "Pralaimeta", "Cashout")]
+    night_bar = ""
+    if b_12h:
+        nw = sum(1 for b in b_12h if b.get("st") == "Laimeta")
+        nl = sum(1 for b in b_12h if b.get("st") == "Pralaimeta")
+        nco = sum(1 for b in b_12h if b.get("st") == "Cashout")
+        nnet = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else -float(b["s"]) for b in b_12h)
+        nclr = "#4ade80" if nnet >= 0 else "#f87171"
+        night_bar = f"<div style='background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 12px;margin-bottom:8px;font-size:12px;color:#cbd5e1'>&#127749; <b>Paskutini&#371; 12 val. ataskaita:</b> <b style='color:#38bdf8'>{nw}W / {nl}L / {nco}CO</b> &nbsp;|&nbsp; Rezultatas: <b style='color:{nclr}'>{nnet:+.2f} &#8364;</b></div>"
+    top3_html = top3_html + night_bar
     html_out = (
         HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
         .replace("__OPT_SALYS__", opt_s)
