@@ -711,7 +711,7 @@ def learn_from_mistakes():
             if cnt >= 2:
                 bad_teams.add(tn)
         # 2) Statymo tipai su < 48% sekmes istorijoje (bent 4 statymai) -> silpnas sablonas
-        pat_stats = {"OVER":, "UNDER":, "AWAY":, "HOME":, "DC": [0, 0]}
+        pat_stats = {k: list((0, 0)) for k in ("OVER", "UNDER", "AWAY", "HOME", "DC")}
         for _, r in bg.iterrows():
             sp = str(r.get("Spejimas_Kodas", ""))
             idx_w = 0 if r.get("Statusas") == "Laimeta" else 1
