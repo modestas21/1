@@ -65,10 +65,11 @@
       "o": 1.62,
       "s": 29.0,
       "w": 46.98,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (90+3') [1:2]",
+      "st": "Pralaimeta",
+      "rt": "1:2 (❌ -29.00 €)",
       "rebet_5h": true,
-      "had_lead": true
+      "had_lead": true,
+      "settled_ts": 1796853246.6759403
     },
     {
       "id": "ai_1796841318_59",
@@ -597,7 +598,7 @@
       "s": 25.0,
       "w": 50.75,
       "st": "Laukiama",
-      "rt": "Laukia | (90+2') [2:4]",
+      "rt": "Laukia | 2:4✅",
       "combo": [
         {
           "m": "Panathinaikos vs Olympiacos",
