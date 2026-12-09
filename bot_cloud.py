@@ -977,9 +977,9 @@ def manage_bankroll(df_all):
             ev_score = ((pm / 100.0) * km) + (0.08 if _drop_pct >= 8.0 else 0.0) + (0.05 if lg_now in hot_lgs else 0.0)
             if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
                 r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
-            if 1.36 <= km <= 1.85 and pm >= 62.0 and (not ilv or pm >= 74.0):
+            if 1.35 <= km <= 1.90 and pm >= 56.0 and (not ilv or pm >= 68.0):
                 core_v.append((ev_score + (0.06 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
-            elif 1.85 < km <= 2.15 and pm >= 57.0 and ("1X" in st_pick or "X2" in st_pick or "DNB" in st_pick or "OVER" in st_pick or "UNDER" in st_pick or st_pick.startswith("1 -")):
+            elif 1.90 < km <= 2.28 and pm >= 50.0:
                 mid_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
 
         core_v.sort(key=lambda x: x[0], reverse=True)
