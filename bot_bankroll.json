@@ -1,5 +1,5 @@
 {
-  "bankroll": 617.65,
+  "bankroll": 623.25,
   "bets": [
     {
       "id": "ai_1796843287_64",
@@ -17,15 +17,16 @@
     {
       "id": "ai_1796842966_63",
       "d": "2026-12-09 21:00",
-      "m": "Manchester Giants vs Manisa Basket",
+      "m": "Manchester Giants vs Manisa Basket [CASHOUT]",
       "p": "🛡️ AI DNB SMART: DNB 2 - Manisa Basket",
       "sp": "⚽ Futbolas",
       "o": 2.25,
       "s": 16.0,
-      "w": 36.0,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (08:49) [55:55]",
-      "had_lead": true
+      "w": 5.6,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (Q4 03:22 75:65 | -10.40 €)",
+      "had_lead": true,
+      "settled_ts": 1796846777.7680967
     },
     {
       "id": "ai_1796841595_62",
@@ -51,7 +52,7 @@
       "s": 36.0,
       "w": 60.12,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (01:12) [109:101]",
+      "rt": "🔴 LIVE (00:04) [114:109]",
       "had_lead": true
     },
     {
@@ -64,7 +65,7 @@
       "s": 29.0,
       "w": 46.98,
       "st": "Laukiama",
-      "rt": "🤖 AI VALUE pastate...",
+      "rt": "🔴 LIVE (5') [0:0]",
       "rebet_5h": true
     },
     {
@@ -594,7 +595,7 @@
       "s": 25.0,
       "w": 50.75,
       "st": "Laukiama",
-      "rt": "Laukia | Laukia",
+      "rt": "Laukia | (6') [0:2]",
       "combo": [
         {
           "m": "Panathinaikos vs Olympiacos",
