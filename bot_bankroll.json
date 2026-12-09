@@ -1,5 +1,5 @@
 {
-  "bankroll": 576.21,
+  "bankroll": 611.45,
   "bets": [
     {
       "id": "ai_1796841318_60",
@@ -11,19 +11,22 @@
       "s": 29.0,
       "w": 46.98,
       "st": "Laukiama",
-      "rt": "🤖 AI VALUE pastate..."
+      "rt": "🤖 AI VALUE pastate...",
+      "rebet_5h": true
     },
     {
       "id": "ai_1796841318_59",
       "d": "2026-12-09 19:00",
-      "m": "Sutjeska Niksic vs Buducnost Podgorica",
+      "m": "Sutjeska Niksic vs Buducnost Podgorica [CASHOUT]",
       "p": "🔴 AI LIVE: 2 - Buducnost Podgorica (LIVE 0:1)",
       "sp": "⚽ Futbolas",
       "o": 1.38,
       "s": 28.0,
-      "w": 38.64,
-      "st": "Laukiama",
-      "rt": "🔴 AI LIVE pastate..."
+      "w": 35.24,
+      "st": "Cashout",
+      "rt": "💰 CASHOUT (82' 0:1 | +7.24 €)",
+      "had_lead": true,
+      "settled_ts": 1796841455.6318722
     },
     {
       "id": "ai_1796841231_58",
@@ -35,7 +38,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (72') [2:2]"
+      "rt": "🔴 LIVE (74') [2:2]"
     },
     {
       "id": "ai_1796841231_57",
@@ -47,7 +50,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (77') [1:1]"
+      "rt": "🔴 LIVE (79') [1:1]"
     },
     {
       "id": "ai_1796841231_56",
@@ -59,7 +62,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (74') [2:1]"
+      "rt": "🔴 LIVE (76') [2:1]"
     },
     {
       "id": "ai_1796841231_55",
@@ -71,7 +74,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (72') [0:0]"
+      "rt": "🔴 LIVE (74') [0:0]"
     },
     {
       "id": "ai_1796762252_54",
