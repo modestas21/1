@@ -14,13 +14,13 @@ import pandas as pd
 
 IS_CLOUD = os.environ.get("GITHUB_ACTIONS") == "true"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = BASE_DIR if IS_CLOUD else (BASE_DIR if os.path.exists(BASE_DIR) else r"C:\Users\Modestas\Desktop\BettingBot")
+DATA_DIR = BASE_DIR if IS_CLOUD else (BASE_DIR if os.path.exists(BASE_DIR) else r"/root/bettingbot")
 
 if IS_CLOUD:
     SITE_DIR = DATA_DIR
 else:
-    _cand_local = r"C:\Users\Modestas\Desktop\svetaine"
-    _cand_desk = r"C:\Users\Modestas\Desktop\svetaine"
+    _cand_local = r"/root/svetaine"
+    _cand_desk = r"/root/svetaine"
     if os.path.exists(os.path.join(_cand_local, ".git")):
         SITE_DIR = _cand_local
     elif os.path.exists(os.path.join(_cand_desk, ".git")):
