@@ -801,6 +801,56 @@ def check_live_red_cards():
         pass
     return rc_map
 
+LOG_FILE = "/root/bettingbot/bot_events.log"
+
+def log_bot_event(msg):
+    try:
+        ts = datetime.now(LT_TZ).strftime("%H:%M:%S")
+        lines = []
+        if os.path.exists(LOG_FILE):
+            lines = open(LOG_FILE, encoding="utf-8").read().splitlines()[-35:]
+        lines.append(f"[{ts}] {msg}")
+        with open(LOG_FILE, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    except Exception:
+        pass
+
+def build_ai_brain_box():
+    bad_tms, weak_pats = learn_from_mistakes()
+    _, _, hot_lgs = get_streak_and_hot_leagues()
+    banned_lgs = []
+    if os.path.exists(HISTORY_FILE):
+        try:
+            hdf = pd.read_csv(HISTORY_FILE)
+            bg = hdf[hdf["Statusas"].isin(["Laimeta", "Pralaimeta"])]
+            for lg, g in bg.groupby("Lyga"):
+                if len(g) >= 2 and (len(g[g["Statusas"] == "Laimeta"]) / len(g)) < 0.55:
+                    banned_lgs.append(str(lg))
+        except Exception:
+            pass
+    logs_txt = "Sistema veikia sklandziai — klaidu neuzfiksuota."
+    if os.path.exists(LOG_FILE):
+        try:
+            raw_l = open(LOG_FILE, encoding="utf-8").read().splitlines()[-12:]
+            if raw_l:
+                logs_txt = "<br>".join(html.escape(x) for x in reversed(raw_l))
+        except Exception:
+            pass
+    b_lgs_str = ", ".join(html.escape(x) for x in banned_lgs[:12]) if banned_lgs else "Nėra"
+    b_tms_str = ", ".join(html.escape(x.title()) for x in sorted(bad_tms)[:15]) if bad_tms else "Nėra"
+    h_lgs_str = ", ".join(html.escape(x) for x in sorted(hot_lgs)[:10]) if hot_lgs else "Kaupiami duomenys"
+    return (
+        f"<details style='background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 12px;margin-bottom:8px;font-size:12px;color:#cbd5e1'>"
+        f"<summary style='cursor:pointer;font-weight:700;color:#a78bfa'>&#129504; AI Savidiagnostika ir Savimokymo Ataskaita &nbsp;"
+        f"<span style='font-weight:400;color:#94a3b8'>(Užblokuotos lygos: <b>{len(banned_lgs)}</b> &bull; Komandos: <b>{len(bad_tms)}</b> &bull; HOT lygos: <b>{len(hot_lgs)}</b>)</span></summary>"
+        f"<div style='margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;display:grid;gap:5px;font-size:11.5px'>"
+        f"<div>&#9940; <b>Automatiškai užblokuotos nuostolingos lygos (&lt;55%):</b> <span style='color:#fca5a5'>{b_lgs_str}</span></div>"
+        f"<div>&#128683; <b>Užblokuotos komandos (2+ pralaimėjimai):</b> <span style='color:#fca5a5'>{b_tms_str}</span></div>"
+        f"<div>&#127941; <b>Prioritetinės HOT lygos (&ge;70%):</b> <span style='color:#4ade80'>{h_lgs_str}</span></div>"
+        f"<div style='margin-top:4px;background:#090d14;padding:6px 8px;border-radius:6px;font-family:monospace;font-size:11px;color:#94a3b8'><b>&#128220; Paskutiniai sistemos įvykiai:</b><br>{logs_txt}</div>"
+        f"</div></details>"
+    )
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -2241,7 +2291,7 @@ def run_cycle(opened):
         nnet = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else -float(b["s"]) for b in b_12h)
         nclr = "#4ade80" if nnet >= 0 else "#f87171"
         night_bar = f"<div style='background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 12px;margin-bottom:8px;font-size:12px;color:#cbd5e1'>&#127749; <b>Paskutini&#371; 12 val. ataskaita:</b> <b style='color:#38bdf8'>{nw}W / {nl}L / {nco}CO</b> &nbsp;|&nbsp; Rezultatas: <b style='color:{nclr}'>{nnet:+.2f} &#8364;</b></div>"
-    top3_html = top3_html + night_bar
+    top3_html = top3_html + night_bar + build_ai_brain_box()
     html_out = (
         HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
         .replace("__OPT_SALYS__", opt_s)
