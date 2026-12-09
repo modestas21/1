@@ -1,6 +1,30 @@
 {
-  "bankroll": 633.21,
+  "bankroll": 576.21,
   "bets": [
+    {
+      "id": "ai_1796841318_60",
+      "d": "2026-12-09 22:00",
+      "m": "Liverpool vs FC Porto",
+      "p": "🤖 AI VALUE: 1 - Liverpool",
+      "sp": "⚽ Futbolas",
+      "o": 1.62,
+      "s": 29.0,
+      "w": 46.98,
+      "st": "Laukiama",
+      "rt": "🤖 AI VALUE pastate..."
+    },
+    {
+      "id": "ai_1796841318_59",
+      "d": "2026-12-09 19:00",
+      "m": "Sutjeska Niksic vs Buducnost Podgorica",
+      "p": "🔴 AI LIVE: 2 - Buducnost Podgorica (LIVE 0:1)",
+      "sp": "⚽ Futbolas",
+      "o": 1.38,
+      "s": 28.0,
+      "w": 38.64,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796841231_58",
       "d": "2026-12-09 19:00",
@@ -11,7 +35,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔥 AI RIZIKA pastate..."
+      "rt": "🔴 LIVE (72') [2:2]"
     },
     {
       "id": "ai_1796841231_57",
@@ -23,7 +47,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔥 AI RIZIKA pastate..."
+      "rt": "🔴 LIVE (77') [1:1]"
     },
     {
       "id": "ai_1796841231_56",
@@ -35,7 +59,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔥 AI RIZIKA pastate..."
+      "rt": "🔴 LIVE (74') [2:1]"
     },
     {
       "id": "ai_1796841231_55",
@@ -47,7 +71,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔥 AI RIZIKA pastate..."
+      "rt": "🔴 LIVE (72') [0:0]"
     },
     {
       "id": "ai_1796762252_54",
