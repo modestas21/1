@@ -1222,7 +1222,10 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#127942; Max laim.: <b id="maxWinVal" style="color:#facc15">+__MAX_WIN__ &#8364;</b></span>
   __STREAK_BADGE__
   <span id="liveClock" onclick="secLeft=120;silentRefresh()" title="Spustel&#279;kite, kad atnaujintum&#279;te dabar" style="cursor:pointer;color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s) &#128260;</span>
-  <div style="margin-left:auto;display:flex;gap:6px"><button id="thmBtn" onclick="toggleTheme()" style="background:#1e293b;color:#fde047" title="Perjungti tem&#261;">&#9728;&#65039; Tema</button>
+  <div style="margin-left:auto;display:flex;gap:6px"><button id="vpsScanBtn" onclick="vpsCtrl('refresh_now')" style="background:#0369a1;color:#e0f2fe">&#9889; Skenuoti</button>
+    <button id="vpsPauseBtn" onclick="vpsCtrl('toggle_pause')" style="background:#334155;color:#fde047">&#9208;&#65039; Statymai: &#302;J.</button>
+    <button onclick="vpsSetBank()" style="background:#1e293b;color:#38bdf8">&#128176; Balansas</button>
+    <button id="thmBtn" onclick="toggleTheme()" style="background:#1e293b;color:#fde047" title="Perjungti tem&#261;">&#9728;&#65039; Tema</button>
     <button id="sndBtn" onclick="toggleSound()" style="background:#1e293b;color:#94a3b8" title="Garso prane&#353;imai">&#128263; Garsas</button>
     <button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
 </div>
@@ -1282,7 +1285,7 @@ function lockGuest(){localStorage.removeItem('guest_ok');document.getElementById
 function isA(){return true;}
 function toggleAdmin(){if(isA()){localStorage.removeItem('adm');apA();return}if(prompt('Iveskite Admin PIN koda:')===PIN){localStorage.setItem('adm','1');apA()}}
 function apA(){let b=document.getElementById('adminBtn');if(b)b.innerText='Admin Aktyvus';}
-function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
+function clearFin(){let l=JSON.parse(localStorage.getItem(KM)||'[]').filter(x=>x.st==='Laukiama');localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);syncServerState(true);let hid=JSON.parse(localStorage.getItem('hid_ai')||'[]');AI.bets.forEach(b=>{if(b.st!=='Laukiama'&&!hid.includes(b.id))hid.push(b.id)});localStorage.setItem('hid_ai',JSON.stringify(hid));rM()}
 function togH(){let e=document.getElementById('hBox');e.style.display=e.style.display==='none'?'block':'none'}
 function togMain(){let e=document.getElementById('mainTblWrap'),ic=document.getElementById('togMainIcon');if(e.style.display==='none'){e.style.display='block';if(ic)ic.innerHTML='&#9660; Suskleisti';}else{e.style.display='none';if(ic)ic.innerHTML='&#9654; I&#353;skleisti ('+matchCnt+')';}}
 function placeTop3Combo(){
@@ -1296,7 +1299,7 @@ function placeTop3Combo(){
   if(!s||s<=0)return;
   let l=JSON.parse(localStorage.getItem(KM)||'[]');
   l.unshift({id:'m_'+Date.now(),d:dt,m:names.join(' + '),p:'⚡ DIENOS KUPONAS ('+names.length+'x): '+picks.join(' + '),o:odd,s:s,w:+(s*odd).toFixed(2),st:'Laukiama',rt:'Laukiama...'});
-  localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);
+  localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);syncServerState(true);
   rM();
 }
 function placeBetBtn(btn){placeBet(btn.dataset.m,btn.dataset.p,parseFloat(btn.dataset.o),btn.dataset.d,btn.dataset.i)}
@@ -1306,7 +1309,7 @@ function placeBet(m,p,o,d,i){
   if(!s||s<=0)return;
   let l=JSON.parse(localStorage.getItem(KM)||'[]');
   l.unshift({id:'m_'+Date.now(),d:d,m:String(m).split('|').pop().trim(),p:p,o:o,s:s,w:+(s*o).toFixed(2),st:'Laukiama',rt:'Laukiama...'});
-  localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);
+  localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);syncServerState(true);
   if(inp)inp.value='';
   rM();
 }
@@ -1340,7 +1343,7 @@ function settleLocalBets(){
       }
     }
   });
-  if(chg)localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);
+  if(chg)localStorage.setItem(KM,JSON.stringify(l));syncServerState(true);syncServerState(true);
   return l;
 }
 function rM(){
@@ -1482,7 +1485,7 @@ function togglePin(ev,el){
   let td=el.closest('td'),k=td?td.dataset.mkey:'';if(!k)return;
   let pins=JSON.parse(localStorage.getItem('pin_m')||'[]');
   if(pins.includes(k))pins=pins.filter(x=>x!==k);else pins.push(k);
-  localStorage.setItem('pin_m',JSON.stringify(pins));
+  localStorage.setItem('pin_m',JSON.stringify(pins));syncServerState(true);
   applyPins();
 }
 function applyPins(){
@@ -1536,6 +1539,34 @@ async function syncServerState(save){
       await fetch(/api/state,{method:POST,headers:{Content-Type:application/json},body:JSON.stringify({pins:JSON.parse(localStorage.getItem(pin_m)||[]),manual_bets:JSON.parse(localStorage.getItem(KM)||[])})});
     }else{
       let r=await fetch(/api/state);if(r.ok){let d=await r.json();if(Array.isArray(d.pins))localStorage.setItem(pin_m,JSON.stringify(d.pins));if(Array.isArray(d.manual_bets))localStorage.setItem(KM,JSON.stringify(d.manual_bets));applyPins();rM();}
+    }
+  }catch(e){}
+}
+syncServerState(false);
+async function vpsCtrl(act){
+  try{
+    if(act==='refresh_now'){let b=document.getElementById('vpsScanBtn');if(b)b.innerHTML='&#9203; Skenuoja...';}
+    let r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:act})});
+    if(r.ok){
+      let d=await r.json();
+      if(act==='toggle_pause'){let pb=document.getElementById('vpsPauseBtn');if(pb){pb.innerHTML=d.paused?'&#9654;&#65039; Statymai: PAUZ&#278;':'&#9208;&#65039; Statymai: &#302;J.';pb.style.color=d.paused?'#f87171':'#fde047';}}
+      if(act==='refresh_now'){setTimeout(()=>{silentRefresh();let b=document.getElementById('vpsScanBtn');if(b)b.innerHTML='&#9889; Skenuoti';},7000);}
+    }
+  }catch(e){}
+}
+async function vpsSetBank(){
+  let cur=document.getElementById('bankVal')?document.getElementById('bankVal').innerText.replace(/[^0-9.]/g,''):'500';
+  let nv=prompt('Iveskite nauja BANKROLL suma (EUR):',cur);
+  if(!nv||isNaN(parseFloat(nv)))return;
+  await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'set_bankroll',value:parseFloat(nv)})});
+  setTimeout(()=>silentRefresh(),5000);
+}
+async function syncServerState(save){
+  try{
+    if(save){
+      await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pins:JSON.parse(localStorage.getItem('pin_m')||'[]'),manual_bets:JSON.parse(localStorage.getItem(KM)||'[]')})});
+    }else{
+      let r=await fetch('/api/state');if(r.ok){let d=await r.json();if(Array.isArray(d.pins))localStorage.setItem('pin_m',JSON.stringify(d.pins));if(Array.isArray(d.manual_bets))localStorage.setItem(KM,JSON.stringify(d.manual_bets));let pb=document.getElementById('vpsPauseBtn');if(pb&&typeof d.paused==='boolean'){pb.innerHTML=d.paused?'&#9654;&#65039; Statymai: PAUZ&#278;':'&#9208;&#65039; Statymai: &#302;J.';pb.style.color=d.paused?'#f87171':'#fde047';}applyPins();rM();}
     }
   }catch(e){}
 }
