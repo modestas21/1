@@ -1,6 +1,30 @@
 {
-  "bankroll": 611.45,
+  "bankroll": 543.45,
   "bets": [
+    {
+      "id": "ai_1796841595_62",
+      "d": "2026-12-09 20:30",
+      "m": "Paderborn Baskets vs Walter Tigers Tubingen",
+      "p": "🔴 AI LIVE: 1 - Paderborn Baskets (LIVE 11:10)",
+      "sp": "⚽ Futbolas",
+      "o": 1.38,
+      "s": 32.0,
+      "w": 44.16,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796841595_61",
+      "d": "2026-12-09 20:00",
+      "m": "Kb Bashkimi vs BC Kalev/Cramo",
+      "p": "🔴 AI LIVE: 1 - Kb Bashkimi",
+      "sp": "⚽ Futbolas",
+      "o": 1.67,
+      "s": 36.0,
+      "w": 60.12,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796841318_60",
       "d": "2026-12-09 22:00",
@@ -38,7 +62,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (74') [2:2]"
+      "rt": "🔴 LIVE (77') [2:2]"
     },
     {
       "id": "ai_1796841231_57",
@@ -50,7 +74,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (79') [1:1]"
+      "rt": "🔴 LIVE (81') [2:1]"
     },
     {
       "id": "ai_1796841231_56",
@@ -62,7 +86,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (76') [2:1]"
+      "rt": "🔴 LIVE (78') [2:1]"
     },
     {
       "id": "ai_1796841231_55",
@@ -74,7 +98,7 @@
       "s": 10.0,
       "w": 19.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (74') [0:0]"
+      "rt": "🔴 LIVE (77') [0:0]"
     },
     {
       "id": "ai_1796762252_54",
