@@ -144,7 +144,7 @@ def match_key(dt_str, home, away):
     def root(t):
         t_clean = "".join(c for c in unicodedata.normalize("NFD", str(t).lower()) if unicodedata.category(c) != "Mn")
         t_clean = re.sub(r"\(w\)|\bwomen\b", "", t_clean)
-        toks = [syn.get(w, w) for w in norm_team(t_clean).split() if len(w) > 1 and w not in ("al", "el", "de", "la", "cd", "ud", "cf", "real")]
+        toks = [syn.get(w, w) for w in norm_team(t_clean).split() if len(w) > 1 and w not in ("al", "el", "de", "la", "cd", "ud", "cf", "real", "vfb", "club")]
         return toks[0] if toks else ""
     return (str(dt_str)[:10], age, root(home), root(away))
 
@@ -154,7 +154,7 @@ def strip_tags(txt):
 def norm_team(name):
     name = strip_tags(name)
     s = re.sub(r"[^a-z0-9\s]", "", str(name).lower())
-    drop = {"fc", "cf", "sc", "ac", "afc", "fk", "sk", "bk", "cd", "ud", "sd", "rc", "as", "ss", "us"}
+    drop = {"fc", "cf", "sc", "ac", "afc", "fk", "sk", "bk", "cd", "ud", "sd", "rc", "as", "ss", "us", "vfb", "sv", "tsg", "rb", "club", "sirjan", "baghdad"}
     parts = [p for p in s.split() if p not in drop]
     return " ".join(parts).strip() or s.strip()
 
@@ -388,7 +388,7 @@ def detect_sport(league, sport_hint="Football"):
     if sport_hint == "Basketball":
         return "Basketball"
     lg = str(league).lower()
-    b_kw = ("nba", "ncaa", "eurocup", "eurolyg", "euroleague", "acb", "cba", "lnb", "nbb", "bnxt", "aba league", "korisliiga", "ligan", "liga otp", "liga uruguaya", "liga nacional", "liga argentina", "fiba", "basket", "kbl", "korean basketball", "tercera de ascenso")
+    b_kw = ("nba", "ncaa", "eurocup", "eurolyg", "euroleague", "acb", "cba", "lnb", "nbb", "bnxt", "aba league", "korisliiga", "ligan", "liga otp", "liga uruguaya", "liga nacional", "liga argentina", "fiba", "basket", "kbl", "korean basketball", "tercera de ascenso", "pro a", "blno", "kup kre", "vtb", "lithuanian cup", "liga femenina", "g league")
     return "Basketball" if any(k in lg for k in b_kw) else "Football"
 
 def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, omap, kor_map, sport="Football"):
@@ -971,7 +971,7 @@ def manage_bankroll(df_all):
                 cur_m = int(m_min.group(1)) if m_min else 0
                 hg, ag = map(int, rz.split("[")[-1].split("]")[0].split(":"))
                 pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.65)
-                if 70 <= cur_m <= 83 and abs(hg - ag) <= 1 and "OVER 2.5" in str(r["Over/Under 2.5"]):
+                if False and 70 <= cur_m <= 83:
                     nxt_line = (hg + ag) + 0.5
                     core_v.append((1.15, mn, f"OVER {nxt_line} (V\u0117lyvas \u012fvartis)", 1.92, str(r["Data (LT)"]), True, "SNIPER"))
                 elif 12 <= cur_m <= 35 and hg == 0 and ag == 1 and pm >= 64.0 and bool(r.get("_has_odds", False)):
@@ -1008,7 +1008,7 @@ def manage_bankroll(df_all):
                 continue
             if ("OVER" in weak_patterns and "OVER" in st_pick and pm < 64.0) or ("AWAY" in weak_patterns and st_pick.startswith("2 -") and pm < 65.0):
                 continue
-            if sp_now == "Basketball" and pm < 64.0:
+            if sp_now == "Basketball" and (pm < 68.0 or st_pick.startswith("2 -")):
                 continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
@@ -1518,7 +1518,7 @@ function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.
 </div>
 <script>
 document.addEventListener('click',function(e){
-  if(e.target.closest('button,input,select,a'))return;
+  if(e.target.closest('button,input,select,a,.pin-star'))return;
   let tr=e.target.closest('table.mt tbody tr');
   if(!tr)return;
   let tds=tr.querySelectorAll('td');
