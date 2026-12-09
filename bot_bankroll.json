@@ -1,6 +1,18 @@
 {
-  "bankroll": 562.65,
+  "bankroll": 546.65,
   "bets": [
+    {
+      "id": "ai_1796842966_63",
+      "d": "2026-12-09 21:00",
+      "m": "Manchester Giants vs Manisa Basket",
+      "p": "🛡️ AI DNB SMART: DNB 2 - Manisa Basket",
+      "sp": "⚽ Futbolas",
+      "o": 2.25,
+      "s": 16.0,
+      "w": 36.0,
+      "st": "Laukiama",
+      "rt": "🛡️ AI DNB SMART pastate..."
+    },
     {
       "id": "ai_1796841595_62",
       "d": "2026-12-09 20:30",
@@ -11,7 +23,7 @@
       "s": 32.0,
       "w": 44.16,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:15) [36:24]"
+      "rt": "🔴 LIVE (04:15) [38:24]"
     },
     {
       "id": "ai_1796841595_61",
