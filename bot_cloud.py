@@ -880,39 +880,42 @@ def manage_bankroll(df_all):
             elif "LIVE" in res:
                 b["rt"] = res
                 try:
-                    m_min = re.search(r"LIVE [(]([0-9]+)", res)
-                    c_min = int(m_min.group(1)) if m_min else 0
+                    m_clock = re.search(r"LIVE [(]([^)]+)[)]", res)
+                    clk_str = m_clock.group(1).strip() if m_clock else ""
+                    is_bball_clk = ":" in clk_str
+                    c_min = int(clk_str.split(":")[0].replace("'", "").split("+")[0]) if clk_str and clk_str[0].isdigit() else 0
                     sc_m = re.search(r"\[(\d+):(\d+)\]", res)
-                    if sc_m and c_min >= 54:
+                    if sc_m:
                         hg, ag = int(sc_m.group(1)), int(sc_m.group(2))
                         stk_v = float(b["s"])
                         win_v = float(b["w"])
                         co_val = None
                         co_why = ""
-                        # A) Pelno apsauga: pirmauja tik 1 ivarciu po 68' min. -> uzrakinam garantuota pliusa!
-                        if 68 <= c_min <= 86 and (("1 -" in pk and hg - ag == 1) or ("2 -" in pk and ag - hg == 1)):
-                            co_val = round(stk_v + (win_v - stk_v) * 0.68, 2)
-                            co_why = f"{c_min}' {hg}:{ag}"
-                        # B) Gelbejimo Cashout: OVER 2.5, bet 60'-78' min. vis dar 0:0 -> susigrazinam ~45% sumos!
-                        elif 60 <= c_min <= 78 and "OVER 2.5" in pk and (hg + ag) == 0:
-                            co_val = round(stk_v * 0.45, 2)
-                            co_why = f"{c_min}' 0:0"
                         if ("1 -" in pk and hg > ag) or ("2 -" in pk and ag > hg) or ("LIVE " in pk):
                             b["had_lead"] = True
-                        # C) Panic Cashout: komanda pirmaudavo, bet 48'-85' min. varzovai islygino (1:1/2:2) -> iseinam su ~55% sumos!
-                        elif 48 <= c_min <= 85 and b.get("had_lead") and hg == ag:
-                            co_val = round(stk_v * 0.55, 2)
-                            co_why = f"PANIC {c_min}' {hg}:{ag}"
-                        # C2) Krepsinio finiso apsauga: jei laikas 00:25-03:30 (ketvirtas kelinys) ir musu komanda pirmauja tik 1-4 taskais -> uzrakinam pliusa!
-                        elif ":" in str(m_min.group(1) if m_min else "") or (hg + ag >= 110 and 1 <= c_min <= 3 and (("1 -" in pk and 1 <= hg - ag <= 4) or ("2 -" in pk and 1 <= ag - hg <= 4))):
-                            co_val = round(stk_v + (win_v - stk_v) * 0.72, 2)
-                            co_why = f"Q4 {c_min}:00 {hg}:{ag}"
-                        # D) Gelbejimo Cashout: 1 / 1X arba 2 / X2 atsilieka 1-2 ivarciais tarp 54'-84' min. -> susigrazinam ~35% sumos!
-                        elif 54 <= c_min <= 84 and ((("1 -" in pk or "1X -" in pk) and ag - hg >= 1) or (("2 -" in pk or "X2 -" in pk) and hg - ag >= 1)):
-                            co_val = round(stk_v * 0.35, 2)
-                            co_why = f"{c_min}' {hg}:{ag}"
-                        if ("1 -" in pk and hg > ag) or ("2 -" in pk and ag > hg):
-                            b["had_lead"] = True
+                        if is_bball_clk:
+                            # Krepsinio Q4 finisas (bendra tasku suma >= 130, likus 0-3 min.)
+                            if (hg + ag) >= 130 and 0 <= c_min <= 3:
+                                if ("1 -" in pk and 1 <= hg - ag <= 4) or ("2 -" in pk and 1 <= ag - hg <= 4):
+                                    co_val = round(stk_v + (win_v - stk_v) * 0.72, 2)
+                                    co_why = f"Q4 {clk_str} {hg}:{ag}"
+                                elif ("1 -" in pk and ag - hg >= 8) or ("2 -" in pk and hg - ag >= 8):
+                                    co_val = round(stk_v * 0.35, 2)
+                                    co_why = f"Q4 {clk_str} {hg}:{ag}"
+                        else:
+                            # Futbolas (48'-86' min.)
+                            if 68 <= c_min <= 86 and (("1 -" in pk and hg - ag == 1) or ("2 -" in pk and ag - hg == 1)):
+                                co_val = round(stk_v + (win_v - stk_v) * 0.68, 2)
+                                co_why = f"{c_min}' {hg}:{ag}"
+                            elif 60 <= c_min <= 78 and "OVER 2.5" in pk and (hg + ag) == 0:
+                                co_val = round(stk_v * 0.45, 2)
+                                co_why = f"{c_min}' 0:0"
+                            elif 48 <= c_min <= 85 and b.get("had_lead") and hg == ag:
+                                co_val = round(stk_v * 0.55, 2)
+                                co_why = f"PANIC {c_min}' {hg}:{ag}"
+                            elif 54 <= c_min <= 84 and ((("1 -" in pk or "1X -" in pk) and ag - hg >= 1) or (("2 -" in pk or "X2 -" in pk) and hg - ag >= 1)):
+                                co_val = round(stk_v * 0.35, 2)
+                                co_why = f"{c_min}' {hg}:{ag}"
                         if co_val is not None and co_val > 0:
                             diff_co = round(co_val - stk_v, 2)
                             b["st"] = "Cashout"
@@ -1076,7 +1079,7 @@ def manage_bankroll(df_all):
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
             if mn in jau or match_key(r["Data (LT)"], r["_home"], r["_away"]) in jau:
                 continue
-            if km < 1.38 or km > 4.60:
+            if km < 1.42 or km > 2.25:
                 continue
             _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
             _drop_pct = sm_drops.get(_mk_s, 0.0)
@@ -1086,7 +1089,7 @@ def manage_bankroll(df_all):
             ev_score = ((pm / 100.0) * km) + (c_score / 400.0)
             if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
                 r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
-            if 1.35 <= km <= 1.90 and pm >= 56.0 and (not ilv or pm >= 68.0):
+            if 1.42 <= km <= 1.92 and pm >= 58.0 and (not ilv or pm >= 68.0):
                 core_v.append((ev_score + (0.06 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "CORE"))
             elif 1.90 < km <= 2.28 and pm >= 50.0:
                 mid_v.append((ev_score + (0.04 if ilv else 0), mn, str(r["Statymas"]), km, str(r["Data (LT)"]), ilv, "MID"))
