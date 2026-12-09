@@ -1533,16 +1533,6 @@ document.addEventListener('click',function(e){
   applyPins();
 });
 applyTheme();
-async function syncServerState(save){
-  try{
-    if(save){
-      await fetch(/api/state,{method:POST,headers:{Content-Type:application/json},body:JSON.stringify({pins:JSON.parse(localStorage.getItem(pin_m)||[]),manual_bets:JSON.parse(localStorage.getItem(KM)||[])})});
-    }else{
-      let r=await fetch(/api/state);if(r.ok){let d=await r.json();if(Array.isArray(d.pins))localStorage.setItem(pin_m,JSON.stringify(d.pins));if(Array.isArray(d.manual_bets))localStorage.setItem(KM,JSON.stringify(d.manual_bets));applyPins();rM();}
-    }
-  }catch(e){}
-}
-syncServerState(false);
 async function vpsCtrl(act){
   try{
     if(act==='refresh_now'){let b=document.getElementById('vpsScanBtn');if(b)b.innerHTML='&#9203; Skenuoja...';}
@@ -1566,7 +1556,15 @@ async function syncServerState(save){
     if(save){
       await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pins:JSON.parse(localStorage.getItem('pin_m')||'[]'),manual_bets:JSON.parse(localStorage.getItem(KM)||'[]')})});
     }else{
-      let r=await fetch('/api/state');if(r.ok){let d=await r.json();if(Array.isArray(d.pins))localStorage.setItem('pin_m',JSON.stringify(d.pins));if(Array.isArray(d.manual_bets))localStorage.setItem(KM,JSON.stringify(d.manual_bets));let pb=document.getElementById('vpsPauseBtn');if(pb&&typeof d.paused==='boolean'){pb.innerHTML=d.paused?'&#9654;&#65039; Statymai: PAUZ&#278;':'&#9208;&#65039; Statymai: &#302;J.';pb.style.color=d.paused?'#f87171':'#fde047';}applyPins();rM();}
+      let r=await fetch('/api/state?_='+Date.now());
+      if(r.ok){
+        let d=await r.json();
+        if(Array.isArray(d.pins))localStorage.setItem('pin_m',JSON.stringify(d.pins));
+        if(Array.isArray(d.manual_bets))localStorage.setItem(KM,JSON.stringify(d.manual_bets));
+        let pb=document.getElementById('vpsPauseBtn');
+        if(pb&&typeof d.paused==='boolean'){pb.innerHTML=d.paused?'&#9654;&#65039; Statymai: PAUZ&#278;':'&#9208;&#65039; Statymai: &#302;J.';pb.style.color=d.paused?'#f87171':'#fde047';}
+        applyPins();rM();
+      }
     }
   }catch(e){}
 }
