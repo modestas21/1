@@ -689,6 +689,44 @@ def get_streak_and_hot_leagues():
         pass
     return mult, badge, hot_lgs
 
+def learn_from_mistakes():
+    bad_teams = set()
+    weak_patterns = set()
+    if not os.path.exists(HISTORY_FILE):
+        return bad_teams, weak_patterns
+    try:
+        dfh = pd.read_csv(HISTORY_FILE)
+        bg = dfh[dfh["Statusas"].isin(["Laimeta", "Pralaimeta"])]
+        if bg.empty:
+            return bad_teams, weak_patterns
+        # 1) Komandos, kurios jau >=2 kartus pralose musu statyma -> i juodaji sarasa!
+        team_losses = {}
+        for _, r in bg[bg["Statusas"] == "Pralaimeta"].iterrows():
+            m_str = strip_tags(str(r.get("Rungtynes", ""))).split("|")[-1].strip()
+            for tm in m_str.split(" vs "):
+                tn = norm_team(tm)
+                if len(tn) > 2:
+                    team_losses[tn] = team_losses.get(tn, 0) + 1
+        for tn, cnt in team_losses.items():
+            if cnt >= 2:
+                bad_teams.add(tn)
+        # 2) Statymo tipai su < 48% sekmes istorijoje (bent 4 statymai) -> silpnas sablonas
+        pat_stats = {"OVER":, "UNDER":, "AWAY":, "HOME":, "DC":}
+        for _, r in bg.iterrows():
+            sp = str(r.get("Spejimas_Kodas", ""))
+            idx_w = 0 if r.get("Statusas") == "Laimeta" else 1
+            if "OVER" in sp: pat_stats["OVER"][idx_w] += 1
+            elif "UNDER" in sp: pat_stats["UNDER"][idx_w] += 1
+            elif "1X" in sp or "X2" in sp: pat_stats["DC"][idx_w] += 1
+            elif ": 2 -" in sp: pat_stats["AWAY"][idx_w] += 1
+            elif ": 1 -" in sp: pat_stats["HOME"][idx_w] += 1
+        for k, (w_c, l_c) in pat_stats.items():
+            if (w_c + l_c) >= 4 and (w_c / (w_c + l_c)) < 0.48:
+                weak_patterns.add(k)
+    except Exception:
+        pass
+    return bad_teams, weak_patterns
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -876,6 +914,7 @@ def manage_bankroll(df_all):
 
     sm_drops = update_smart_money(df_all)
     pt_mults = get_pick_type_multipliers()
+    bad_teams, weak_patterns = learn_from_mistakes()
     streak_mult, _, hot_lgs = get_streak_and_hot_leagues()
     akt = [b for b in st["bets"] if b.get("st") == "Laukiama"]
     jau = {str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split("|")[-1].strip() for b in st["bets"]} | {match_key(b.get("d", ""), *(str(b.get("m", "")).replace(" [CASHOUT]", "").replace(" [PERKEISTA]", "").split(" vs ") + ["", ""])[:2]) for b in st["bets"]}
@@ -958,6 +997,10 @@ def manage_bankroll(df_all):
                 continue
             lg_now = str(r.get("Lyga", ""))
             if lg_now in banned_lgs:
+                continue
+            if norm_team(r["_home"]) in bad_teams or norm_team(r["_away"]) in bad_teams:
+                continue
+            if ("OVER" in weak_patterns and "OVER" in st_pick and pm < 64.0) or ("AWAY" in weak_patterns and st_pick.startswith("2 -") and pm < 65.0):
                 continue
             has_real_odds = bool(r.get("_has_odds", False))
             if not has_real_odds and not ilv:
@@ -1086,7 +1129,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
   <span>&#128176; Cashout: <b id="cashoutVal" style="color:#60a5fa">__INIT_CASHOUT__ &#8364;</b></span>
   <span>&#128197; &#352;iandien: <b id="todayPnlVal" style="color:__TODAY_CLR__">__INIT_TODAY__ &#8364;</b> <span style="font-size:11px;color:#94a3b8">(__GUARD_TXT__)</span></span>
   <span>&#128200; ROI: <b id="roiVal" style="color:__ROI_CLR__">__INIT_ROI__%</b></span>
-  <span>&#127942; Max laim.: <b style="color:#facc15">+__MAX_WIN__ &#8364;</b></span>
+  <span>&#127942; Max laim.: <b id="maxWinVal" style="color:#facc15">+__MAX_WIN__ &#8364;</b></span>
   __STREAK_BADGE__
   <span id="liveClock" onclick="secLeft=120;silentRefresh()" title="Spustel&#279;kite, kad atnaujintum&#279;te dabar" style="cursor:pointer;color:#38bdf8;font-family:monospace;font-size:12px;background:#090d14;padding:4px 8px;border-radius:6px;border:1px solid #1e293b">&#128994; LIVE &#8226; __UPDATED__ (120s) &#128260;</span>
   <div style="margin-left:auto;display:flex;gap:6px"><button id="thmBtn" onclick="toggleTheme()" style="background:#1e293b;color:#fde047" title="Perjungti tem&#261;">&#9728;&#65039; Tema</button>
@@ -1322,6 +1365,7 @@ function silentRefresh(){
     }
     let nt=doc.getElementById('todayPnlVal'),ot=document.getElementById('todayPnlVal');if(nt&&ot){ot.innerHTML=nt.innerHTML;ot.style.color=nt.style.color;}
     let nr=doc.getElementById('roiVal'),orv=document.getElementById('roiVal');if(nr&&orv){orv.innerHTML=nr.innerHTML;orv.style.color=nr.style.color;}
+    let nmw=doc.getElementById('maxWinVal'),omw=document.getElementById('maxWinVal');if(nmw&&omw){omw.innerHTML=nmw.innerHTML;}
     let nt3=doc.getElementById('top3Box'),ot3=document.getElementById('top3Box');if(nt3&&ot3){ot3.innerHTML=nt3.innerHTML;}
     let nlb=doc.querySelector('button[data-tg="LIVE"]'),olb=document.querySelector('button[data-tg="LIVE"]');if(nlb&&olb){olb.innerHTML=nlb.innerHTML;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
@@ -1456,7 +1500,7 @@ function filterHistDay(dayStr,btn){
     let pct=stk>0?(net/stk*100):0;
     let clr=net>0?'#4ade80':(net<0?'#f87171':'#94a3b8');
     let title=dayStr==='ALL'?'&#128200; Bendra Istorija:':'&#128197; '+dayStr+' Istorija:';
-    hs.innerHTML=title+' <span style="color:#38bdf8">'+w+'W / '+l+'L</span> &nbsp;|&nbsp; Balansas: <span style="color:'+clr+'">'+(net>=0?'+':'')+net.toFixed(2)+' &#8364; ('+(pct>=0?'+':'')+pct.toFixed(1)+'%)</span>';
+    hs.innerHTML=title+' <span style="color:#38bdf8">'+w+'W / '+l+'L</span> &nbsp;|&nbsp; Balansas: <span style="color:'+clr+'">'+(net>=0?'+':'')+net.toFixed(2)+' &#8364; ('+(pct>=0?'+':'')+pct.toFixed(1)+'%)</span> &nbsp;|&nbsp; <span style="color:#94a3b8;font-size:11.5px">Apyvarta: '+stk.toFixed(2)+' &#8364;</span>';
   }
 }
 function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.display='none';}
@@ -1906,7 +1950,7 @@ def run_cycle(opened):
         )
 
     h_net = sum((float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0) for b in ai_st.get("bets", []))
-    h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta"))
+    h_stk = sum(float(b["s"]) for b in ai_st.get("bets", []) if b.get("st") in ("Laimeta", "Pralaimeta", "Cashout"))
     h_pct = (h_net / h_stk * 100.0) if h_stk > 0 else 0.0
     h_clr = "#4ade80" if h_net > 0 else ("#f87171" if h_net < 0 else "#94a3b8")
     # Kaupiamojo pelno SVG grafikas + balta issokanti lentele ant kiekvieno tasko
