@@ -1,6 +1,54 @@
 {
-  "bankroll": 673.21,
+  "bankroll": 633.21,
   "bets": [
+    {
+      "id": "ai_1796841231_58",
+      "d": "2026-12-09 19:00",
+      "m": "Deportivo Mixco vs Municipal",
+      "p": "🔥 AI RIZIKA: OVER 4.5 (Vėlyvas įvartis)",
+      "sp": "⚽ Futbolas",
+      "o": 1.92,
+      "s": 10.0,
+      "w": 19.2,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
+    {
+      "id": "ai_1796841231_57",
+      "d": "2026-12-09 19:00",
+      "m": "Palmeiras vs Toluca",
+      "p": "🔥 AI RIZIKA: OVER 2.5 (Vėlyvas įvartis)",
+      "sp": "⚽ Futbolas",
+      "o": 1.92,
+      "s": 10.0,
+      "w": 19.2,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
+    {
+      "id": "ai_1796841231_56",
+      "d": "2026-12-09 19:00",
+      "m": "A.E.L. vs E.N. Paralimniou",
+      "p": "🔥 AI RIZIKA: OVER 3.5 (Vėlyvas įvartis)",
+      "sp": "⚽ Futbolas",
+      "o": 1.92,
+      "s": 10.0,
+      "w": 19.2,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
+    {
+      "id": "ai_1796841231_55",
+      "d": "2026-12-09 19:00",
+      "m": "URA SC vs Bul",
+      "p": "🔥 AI RIZIKA: OVER 0.5 (Vėlyvas įvartis)",
+      "sp": "⚽ Futbolas",
+      "o": 1.92,
+      "s": 10.0,
+      "w": 19.2,
+      "st": "Laukiama",
+      "rt": "🔥 AI RIZIKA pastate..."
+    },
     {
       "id": "ai_1796762252_54",
       "d": "2026-12-08 21:00",
