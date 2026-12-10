@@ -1,6 +1,18 @@
 {
-  "bankroll": 611.37,
+  "bankroll": 575.37,
   "bets": [
+    {
+      "id": "ai_1796861486_67",
+      "d": "2026-12-10 02:00",
+      "m": "Norfolk State vs Apprentice School",
+      "p": "🔴 AI LIVE: 1 - Norfolk State",
+      "sp": "⚽ Futbolas",
+      "o": 1.7,
+      "s": 36.0,
+      "w": 61.2,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796860975_66",
       "d": "2026-12-10 02:00",
@@ -11,7 +23,8 @@
       "s": 36.0,
       "w": 58.32,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:27) [0:0]"
+      "rt": "🔴 LIVE (04:18) [9:0]",
+      "had_lead": true
     },
     {
       "id": "ai_1796860849_65",
@@ -23,7 +36,8 @@
       "s": 36.0,
       "w": 61.2,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:15) [36:36]"
+      "rt": "🔴 LIVE (03:26) [40:36]",
+      "had_lead": true
     },
     {
       "id": "ai_1796843287_64",
