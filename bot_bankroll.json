@@ -1,6 +1,30 @@
 {
-  "bankroll": 568.73,
+  "bankroll": 516.73,
   "bets": [
+    {
+      "id": "ai_1796868258_78",
+      "d": "2026-12-10 04:00",
+      "m": "California Baptist (W) vs Pepperdine (W)",
+      "p": "🛡️ AI DNB SMART: DNB 1 - California Baptist (W)",
+      "sp": "⚽ Futbolas",
+      "o": 2.04,
+      "s": 16.0,
+      "w": 32.64,
+      "st": "Laukiama",
+      "rt": "🛡️ AI DNB SMART pastate..."
+    },
+    {
+      "id": "ai_1796868258_77",
+      "d": "2026-12-10 04:00",
+      "m": "Long Beach State (W) vs Idaho (W)",
+      "p": "🔴 AI LIVE: 1 - Long Beach State (W)",
+      "sp": "⚽ Futbolas",
+      "o": 1.67,
+      "s": 36.0,
+      "w": 60.12,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796865828_76",
       "d": "2026-12-10 02:00",
@@ -11,7 +35,7 @@
       "s": 36.0,
       "w": 56.52,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (03:34) [66:65]",
+      "rt": "🔴 LIVE (02:28) [71:68]",
       "had_lead": true
     },
     {
@@ -37,7 +61,7 @@
       "s": 36.0,
       "w": 60.12,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (00:06) [73:74]",
+      "rt": "🔴 LIVE (00:05) [73:75]",
       "had_lead": true
     },
     {
@@ -63,7 +87,7 @@
       "s": 36.0,
       "w": 62.28,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [40:20]",
+      "rt": "🔴 LIVE (LIVE) [45:22]",
       "had_lead": true
     },
     {
@@ -90,7 +114,7 @@
       "s": 36.0,
       "w": 55.08,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:02) [60:49]",
+      "rt": "🔴 LIVE (07:01) [64:52]",
       "had_lead": true
     },
     {
@@ -103,7 +127,7 @@
       "s": 36.0,
       "w": 51.84,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:03) [73:56]",
+      "rt": "🔴 LIVE (07:18) [75:59]",
       "had_lead": true
     },
     {
