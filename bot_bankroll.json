@@ -795,9 +795,10 @@
       "o": 1.93,
       "s": 45.0,
       "w": 86.85,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (00:15) [80:73]",
-      "had_lead": true
+      "st": "Pralaimeta",
+      "rt": "80:75 (❌ -45.00 €)",
+      "had_lead": true,
+      "settled_ts": 1796940315.6535609
     },
     {
       "id": "cmb_1796679915",
