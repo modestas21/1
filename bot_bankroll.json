@@ -1,6 +1,30 @@
 {
-  "bankroll": 492.57,
+  "bankroll": 420.57,
   "bets": [
+    {
+      "id": "ai_1796864808_73",
+      "d": "2026-12-10 03:00",
+      "m": "Minnesota (W) vs Northern Iowa (W)",
+      "p": "🔴 AI LIVE: 1 - Minnesota (W)",
+      "sp": "⚽ Futbolas",
+      "o": 1.73,
+      "s": 36.0,
+      "w": 62.28,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1796864808_72",
+      "d": "2026-12-10 03:00",
+      "m": "Grambling State vs Jarvis Christian",
+      "p": "🔴 AI LIVE: 1 - Grambling State",
+      "sp": "⚽ Futbolas",
+      "o": 1.73,
+      "s": 36.0,
+      "w": 62.28,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796863654_71",
       "d": "2026-12-10 01:00",
@@ -37,7 +61,7 @@
       "s": 36.0,
       "w": 51.84,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:00) [37:33]",
+      "rt": "🔴 LIVE (04:52) [37:33]",
       "had_lead": true
     },
     {
