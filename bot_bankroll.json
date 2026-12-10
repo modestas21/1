@@ -1,6 +1,18 @@
 {
-  "bankroll": 420.41,
+  "bankroll": 384.41,
   "bets": [
+    {
+      "id": "ai_1796865828_76",
+      "d": "2026-12-10 02:00",
+      "m": "Massachusetts vs Western Michigan",
+      "p": "🔴 AI LIVE: 1 - Massachusetts",
+      "sp": "⚽ Futbolas",
+      "o": 1.57,
+      "s": 36.0,
+      "w": 56.52,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796865445_75",
       "d": "2026-12-10 02:30",
@@ -24,7 +36,7 @@
       "s": 36.0,
       "w": 60.12,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (12:11) [51:49]",
+      "rt": "🔴 LIVE (12:03) [51:49]",
       "had_lead": true
     },
     {
@@ -37,7 +49,8 @@
       "s": 36.0,
       "w": 62.28,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (00:34) [19:19]"
+      "rt": "🔴 LIVE (LIVE) [21:19]",
+      "had_lead": true
     },
     {
       "id": "ai_1796864808_72",
@@ -49,7 +62,7 @@
       "s": 36.0,
       "w": 62.28,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (11:26) [15:4]",
+      "rt": "🔴 LIVE (10:30) [17:6]",
       "had_lead": true
     },
     {
@@ -102,7 +115,7 @@
       "s": 36.0,
       "w": 64.8,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (03:37) [64:51]",
+      "rt": "🔴 LIVE (03:09) [66:52]",
       "had_lead": true
     },
     {
@@ -128,7 +141,7 @@
       "s": 36.0,
       "w": 58.32,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (09:18) [54:26]",
+      "rt": "🔴 LIVE (07:10) [54:29]",
       "had_lead": true
     },
     {
