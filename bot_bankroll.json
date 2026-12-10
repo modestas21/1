@@ -1,6 +1,18 @@
 {
-  "bankroll": 647.37,
+  "bankroll": 611.37,
   "bets": [
+    {
+      "id": "ai_1796860975_66",
+      "d": "2026-12-10 02:00",
+      "m": "Indiana (W) vs Northern Kentucky (W)",
+      "p": "🔴 AI LIVE: 1 - Indiana (W)",
+      "sp": "⚽ Futbolas",
+      "o": 1.62,
+      "s": 36.0,
+      "w": 58.32,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796860849_65",
       "d": "2026-12-10 01:00",
@@ -11,7 +23,7 @@
       "s": 36.0,
       "w": 61.2,
       "st": "Laukiama",
-      "rt": "🔴 AI LIVE pastate..."
+      "rt": "🔴 LIVE (LIVE) [26:26]"
     },
     {
       "id": "ai_1796843287_64",
