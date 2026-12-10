@@ -1,6 +1,18 @@
 {
-  "bankroll": 575.37,
+  "bankroll": 539.37,
   "bets": [
+    {
+      "id": "ai_1796861613_68",
+      "d": "2026-12-10 02:00",
+      "m": "Independiente De Oliva vs Argentino Junín",
+      "p": "🔴 AI LIVE: 1 - Independiente De Oliva",
+      "sp": "⚽ Futbolas",
+      "o": 1.8,
+      "s": 36.0,
+      "w": 64.8,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796861486_67",
       "d": "2026-12-10 02:00",
@@ -11,7 +23,8 @@
       "s": 36.0,
       "w": 61.2,
       "st": "Laukiama",
-      "rt": "🔴 AI LIVE pastate..."
+      "rt": "🔴 LIVE (12:04) [19:13]",
+      "had_lead": true
     },
     {
       "id": "ai_1796860975_66",
@@ -23,7 +36,7 @@
       "s": 36.0,
       "w": 58.32,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (04:18) [9:0]",
+      "rt": "🔴 LIVE (04:06) [11:0]",
       "had_lead": true
     },
     {
