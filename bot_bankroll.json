@@ -1,6 +1,18 @@
 {
-  "bankroll": 503.37,
+  "bankroll": 467.37,
   "bets": [
+    {
+      "id": "ai_1796862891_70",
+      "d": "2026-12-10 02:30",
+      "m": "Louisiana Tech vs Arkansas Baptist",
+      "p": "🔴 AI LIVE: 1 - Louisiana Tech",
+      "sp": "⚽ Futbolas",
+      "o": 1.53,
+      "s": 36.0,
+      "w": 55.08,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796862635_69",
       "d": "2026-12-10 02:30",
@@ -11,7 +23,7 @@
       "s": 36.0,
       "w": 51.84,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:52) [3:2]",
+      "rt": "🔴 LIVE (07:06) [6:6]",
       "had_lead": true
     },
     {
@@ -24,7 +36,7 @@
       "s": 36.0,
       "w": 64.8,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:00) [36:31]",
+      "rt": "🔴 LIVE (05:00) [38:32]",
       "had_lead": true
     },
     {
@@ -50,7 +62,7 @@
       "s": 36.0,
       "w": 58.32,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (07:10) [21:4]",
+      "rt": "🔴 LIVE (06:19) [21:7]",
       "had_lead": true
     },
     {
