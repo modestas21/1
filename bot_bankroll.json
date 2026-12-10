@@ -1,6 +1,18 @@
 {
-  "bankroll": 683.37,
+  "bankroll": 647.37,
   "bets": [
+    {
+      "id": "ai_1796860849_65",
+      "d": "2026-12-10 01:00",
+      "m": "Boston University (W) vs New Haven (W)",
+      "p": "🔴 AI LIVE: 1 - Boston University (W)",
+      "sp": "⚽ Futbolas",
+      "o": 1.7,
+      "s": 36.0,
+      "w": 61.2,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796843287_64",
       "d": "2026-12-09 19:30",
@@ -598,7 +610,7 @@
       "s": 25.0,
       "w": 50.75,
       "st": "Laukiama",
-      "rt": "Laukia | 2:4✅",
+      "rt": "Laukia | Laukia",
       "combo": [
         {
           "m": "Panathinaikos vs Olympiacos",
