@@ -11,7 +11,8 @@
       "s": 36.0,
       "w": 61.2,
       "st": "Laukiama",
-      "rt": "🔴 AI LIVE pastate..."
+      "rt": "🔴 LIVE (17:25) [4:0]",
+      "had_lead": true
     },
     {
       "id": "ai_1796868258_78",
@@ -23,7 +24,7 @@
       "s": 16.0,
       "w": 32.64,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (08:02) [8:0]",
+      "rt": "🔴 LIVE (06:09) [15:0]",
       "had_lead": true
     },
     {
@@ -48,7 +49,7 @@
       "s": 36.0,
       "w": 56.52,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (01:00) [72:70]",
+      "rt": "🔴 LIVE (00:18) [75:72]",
       "had_lead": true
     },
     {
@@ -73,9 +74,10 @@
       "o": 1.67,
       "s": 36.0,
       "w": 60.12,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [73:75]",
-      "had_lead": true
+      "st": "Pralaimeta",
+      "rt": "73:75 (❌ -36.00 €)",
+      "had_lead": true,
+      "settled_ts": 1796868639.4769108
     },
     {
       "id": "ai_1796864808_73",
@@ -87,7 +89,7 @@
       "s": 36.0,
       "w": 62.28,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [40:27]",
+      "rt": "🔴 LIVE (04:05) [53:29]",
       "had_lead": true
     },
     {
@@ -100,7 +102,7 @@
       "s": 36.0,
       "w": 62.28,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (18:04) [45:22]",
+      "rt": "🔴 LIVE (16:27) [49:22]",
       "had_lead": true
     },
     {
@@ -127,7 +129,7 @@
       "s": 36.0,
       "w": 55.08,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (04:12) [71:57]",
+      "rt": "🔴 LIVE (01:31) [79:61]",
       "had_lead": true
     },
     {
@@ -140,7 +142,7 @@
       "s": 36.0,
       "w": 51.84,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:01) [78:65]",
+      "rt": "🔴 LIVE (04:30) [80:67]",
       "had_lead": true
     },
     {
