@@ -1,5 +1,5 @@
 {
-  "bankroll": 706.45,
+  "bankroll": 768.73,
   "bets": [
     {
       "id": "ai_1796868513_79",
@@ -104,9 +104,10 @@
       "o": 1.73,
       "s": 36.0,
       "w": 62.28,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [78:51]",
-      "had_lead": true
+      "st": "Laimeta",
+      "rt": "78:51 (✅ +62.28 €)",
+      "had_lead": true,
+      "settled_ts": 1796871443.0690966
     },
     {
       "id": "ai_1796863654_71",
