@@ -868,6 +868,17 @@ def build_ai_brain_box():
         f"</div></details>"
     )
 
+TG_TOKEN = "9087161725:AAHkfZm0eat0ZXpJBkujHiYHXHkoDHHc_20"
+TG_CHAT_ID = "5070353467"
+
+def send_phone_alert(title, msg):
+    try:
+        u = "https://api." + "telegram.org/bot" + TG_TOKEN + "/sendMessage"
+        txt = f"<b>{title}</b>" + chr(10) + str(msg)
+        requests.post(u, json={"chat_id": TG_CHAT_ID, "text": txt, "parse_mode": "HTML"}, timeout=5)
+    except Exception:
+        pass
+
 USER_PORT_FILE = os.path.join(DATA_DIR, "user_portfolio.json")
 
 def manage_user_portfolio(df_all):
@@ -923,14 +934,14 @@ def manage_user_portfolio(df_all):
                     sv, wv = float(b["s"]), float(b["w"])
                     if (is_bb and (hg + ag) >= 60 and (("1 -" in pk and hg - ag >= 18) or ("2 -" in pk and ag - hg >= 18))) or (not is_bb and 1 <= c_min <= 88 and (("1 -" in pk and hg - ag >= 2) or ("2 -" in pk and ag - hg >= 2))):
                         b["st"] = "Laimeta"
-                        b["rt"] = f"⚡ EARLY PAYOUT ({hg}:{ag} | ✅ +{wv:.2f} €)"
+                        b["rt"] = f"⚡ EARLY PAYOUT ({hg}:{ag} | ✅ +{wv:.2f} €)"; send_phone_alert("⚡ EARLY PAYOUT!", f"{bm} ({hg}:{ag}) -> ✅ +{wv:.2f} €")
                         up["bankroll"] = round(float(up["bankroll"]) + wv, 2)
                     elif (is_bb and (hg + ag) >= 130 and 0 <= c_min <= 3 and (("1 -" in pk and 1 <= hg - ag <= 4) or ("2 -" in pk and 1 <= ag - hg <= 4))) or (not is_bb and 70 <= c_min <= 86 and (("1 -" in pk and hg - ag == 1) or ("2 -" in pk and ag - hg == 1))):
                         co_v = round(sv + (wv - sv) * 0.70, 2)
                         b["st"] = "Cashout"
                         b["m"] = f"{bm} [CASHOUT]"
                         b["w"] = co_v
-                        b["rt"] = f"💰 CASHOUT ({hg}:{ag} | {co_v - sv:+.2f} €)"
+                        b["rt"] = f"💰 CASHOUT ({hg}:{ag} | {co_v - sv:+.2f} €)"; send_phone_alert("💰 CASHOUT SUWEIKE!", f"{bm} ({hg}:{ag}) -> {co_v - sv:+.2f} €")
                         up["bankroll"] = round(float(up["bankroll"]) + co_v, 2)
             except Exception:
                 pass
@@ -1000,11 +1011,11 @@ def build_user_port_html(up):
         st_b = b.get("st", "Laukiama")
         rbg = "#064e3b" if st_b == "Laimeta" else ("#450a0a" if st_b == "Pralaimeta" else ("#1e3a8a" if st_b == "Cashout" else "#0f172a"))
         rows += (
-            f"<tr data-upday='{html.escape(str(b.get('d',''))[:10])}' style='background:{rbg}'>"
+            f"<tr data-upday=\"{html.escape(str(b.get('d',''))[:10])}\" style='background:{rbg}'>"
             f"<td style='padding:5px;color:#94a3b8'>{html.escape(str(b.get('d','')))}</td>"
             f"<td style='padding:5px;color:#93c5fd'>{html.escape(str(b.get('lg','')))}</td>"
             f"<td style='padding:5px;font-weight:700;color:#f8fafc'>{html.escape(str(b.get('m','')))}</td>"
-            f"<td style='padding:5px;color:#4ade80;font-weight:600'>{html.escape(str(b.get('p','')))}</td>"
+            f"<td style='padding:5px;color:#4ade80;font-weight:600'>{html.escape(str(b.get('p','')))} <button onclick="navigator.clipboard.writeText('{html.escape(str(b.get('m','')))} | {html.escape(str(b.get('p','')))} | {float(b.get('s',0)):.2f} EUR');this.innerText='✅';setTimeout(()=>this.innerText='📋',1500)" style='padding:1px 5px;font-size:10px;background:#1e293b;margin-left:4px' title='Kopijuoti'>📋</button></td>"
             f"<td style='padding:5px;color:#38bdf8;font-weight:700'>@{b.get('o','')}</td>"
             f"<td style='padding:5px'>{float(b.get('s',0)):.2f} €</td>"
             f"<td style='padding:5px;color:#facc15'>{float(b.get('w',0)):.2f} €</td>"
