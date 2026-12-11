@@ -1572,7 +1572,7 @@ function silentRefresh(){
     if(iv&&oiv)oiv.innerHTML=iv.innerHTML;
     let ad=doc.getElementById('aiData');
     if(ad){try{AI=JSON.parse(ad.textContent);rM();}catch(e){}}
-    applyPins();apA();apF();
+    applyPins();apA();apF();let mm=document.getElementById('matchModal');if(mm&&mm.style.display==='flex'&&activeModalKey){let ftr=Array.from(document.querySelectorAll('table.mt tbody tr')).find(r=>r.querySelector('td[data-mkey]')&&r.querySelector('td[data-mkey]').dataset.mkey===activeModalKey);if(ftr)renderMatchModal(ftr);}
   }).catch(()=>{location.reload();});
 }
 let sndOn=localStorage.getItem('bot_snd')==='1';
@@ -1746,7 +1746,7 @@ function hideTip(){let tip=document.getElementById('chartTip');if(tip)tip.style.
 </div>
 <script>
 document.addEventListener('click',function(e){
-  if(e.target.closest('button,input,select,a,.pin-star'))return;
+  if(e.target.closest('button,input,select,a,.pin-star,.slip-add'))return;
   let tr=e.target.closest('table.mt tbody tr');
   if(!tr)return;
   let tds=tr.querySelectorAll('td');
