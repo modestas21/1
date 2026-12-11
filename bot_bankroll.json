@@ -11,7 +11,7 @@
       "s": 36.0,
       "w": 59.04,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (02:16) [7:6]",
+      "rt": "🔴 LIVE (LIVE) [10:17]",
       "had_lead": true
     },
     {
@@ -24,7 +24,8 @@
       "s": 36.0,
       "w": 66.24,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (LIVE) [13:17]"
+      "rt": "🔴 LIVE (10:00) [18:17]",
+      "had_lead": true
     },
     {
       "id": "ai_1796947337_80",
