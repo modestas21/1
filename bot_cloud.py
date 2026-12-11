@@ -1070,7 +1070,7 @@ def manage_bankroll(df_all):
         (float(b["w"]) - float(b["s"])) if b.get("st") in ("Laimeta", "Cashout") else (-float(b["s"]) if b.get("st") == "Pralaimeta" else 0.0)
         for b in st.get("bets", []) if str(b.get("d", "")).startswith(today_d)
     )
-    if len(akt) < 16 and float(st["bankroll"]) >= 10.0 and -80.0 < today_net < 120.0:
+    if len(akt) < 6 and float(st["bankroll"]) >= 10.0 and -80.0 < today_net < 120.0:
         # Strategija A: 2-Fold Saugus Ekspresas is 2 geriausiu GREEN macu (@1.30 - @1.58)
         has_combo = any(b.get("st") == "Laukiama" and b.get("combo") for b in st["bets"])
         if not has_combo and float(st["bankroll"]) >= 25.0:
@@ -1185,7 +1185,7 @@ def manage_bankroll(df_all):
             _m_cat = "OVER" if ("OVER" in pn or "UNDER" in pn) else ("DNB" if "DNB" in pn else ("DC" if ("1X" in pn or "X2" in pn) else ("HOME" if pn.startswith("1 -") else "AWAY")))
             _w_mult = pt_mults.get(_m_cat, 1.0) * streak_mult
             if tier == "CORE":
-                sm = round(min(bk_now, max(15.0, min(36.0, bk_now * (0.032 + (ev_s - 0.90) * 0.12) * _w_mult))), 0)
+                sm = round(min(bk_now, max(15.0, min(25.0, bk_now * (0.025 + (ev_s - 0.90) * 0.10) * _w_mult))), 0)
                 tg = "\u26a1 LIVE SNIPER" if tier == "SNIPER" else ("\U0001F504 COMEBACK" if tier == "COMEBACK" else ("\U0001F534 AI LIVE" if lvf else "\U0001F916 AI VALUE"))
             elif tier == "MID":
                 sm = round(min(bk_now, max(16.0, min(30.0, bk_now * 0.025))), 0)
