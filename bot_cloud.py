@@ -975,6 +975,20 @@ def manage_bankroll(df_all):
                         co_why = ""
                         if ("1 -" in pk and hg > ag) or ("2 -" in pk and ag > hg) or ("LIVE " in pk):
                             b["had_lead"] = True
+                        # 00) EARLY PAYOUT: 2 ivarciu persvara futbole (ne veliau 88' min.) arba 18+ tasku persvara krepsinyje -> iskart 100% laimejimas!
+                        is_early_win = False
+                        if is_bball_clk and (hg + ag) >= 60:
+                            if ("1 -" in pk and (hg - ag) >= 18) or ("2 -" in pk and (ag - hg) >= 18):
+                                is_early_win = True
+                        elif not is_bball_clk and 1 <= c_min <= 88:
+                            if ("1 -" in pk and (hg - ag) >= 2) or ("2 -" in pk and (ag - hg) >= 2):
+                                is_early_win = True
+                        if is_early_win:
+                            b["st"] = "Laimeta"
+                            b["settled_ts"] = time.time()
+                            b["rt"] = f"⚡ EARLY PAYOUT ({hg}:{ag} | ✅ +{win_v:.2f} €)"
+                            st["bankroll"] = round(float(st["bankroll"]) + win_v, 2)
+                            continue
                         # 0) Raudonos korteles apsauga: jei musu komanda gavo raudona kortele -> momentinis Cashout!
                         b_rc = rc_map.get(match_key(b.get("d", ""), *(b_pts + ["", ""])[:2]), (0, 0)) if len(b_pts) == 2 else (0, 0)
                         if (("1 -" in pk or "1X -" in pk) and b_rc[0] > 0) or (("2 -" in pk or "X2 -" in pk) and b_rc[1] > 0):
@@ -1039,6 +1053,10 @@ def manage_bankroll(df_all):
                             b["m"] = f"{bm_clean} [CASHOUT]"
                             b["rt"] = f"💰 PRE-MATCH CASHOUT (Sudėčių pokytis | {co_pre - float(b['s']):+.2f} €)"
                             st["bankroll"] = round(float(st["bankroll"]) + co_pre, 2)
+                        elif new_odd < float(b.get("o", 0)) - 0.03 and updated_p == old_p_full:
+                            clv_p = round(((float(b["o"]) - new_odd) / new_odd) * 100, 1)
+                            if "+CLV" not in str(b.get("p", "")):
+                                b["p"] = f"{old_p_full} [📈 +CLV +{clv_p}%]"
                         elif updated_p != old_p_full or abs(new_odd - float(b.get("o", 0))) >= 0.03:
                             b["p"] = updated_p
                             b["o"] = round(new_odd, 2)
@@ -2268,8 +2286,31 @@ def run_cycle(opened):
         )
         strat_html = f"<div style='display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px'>{cards}</div>"
 
+    lg_pnl = {}
+    for hr in hist_list:
+        if hr["Statusas"] in ("Laimeta", "Pralaimeta", "Cashout"):
+            lg_n = str(hr.get("Lyga", "Kita"))
+            m_s = re.search(r"\|\s*([0-9.]+)\s*EUR", str(hr.get("Spejimas_Kodas", "")))
+            sv_v = float(m_s.group(1)) if m_s else 0.0
+            m_d = re.search(r"([+-][0-9.]+)\s*\u20ac", str(hr.get("Tikras_Rezultatas", "")))
+            if hr["Statusas"] == "Laimeta" and m_d:
+                lg_pnl[lg_n] = round(lg_pnl.get(lg_n, 0.0) + (float(m_d.group(1)) - sv_v), 2)
+            elif hr["Statusas"] == "Cashout" and m_d:
+                lg_pnl[lg_n] = round(lg_pnl.get(lg_n, 0.0) + float(m_d.group(1)), 2)
+            elif hr["Statusas"] == "Pralaimeta":
+                lg_pnl[lg_n] = round(lg_pnl.get(lg_n, 0.0) - sv_v, 2)
+    top_lgs_html = ""
+    if lg_pnl:
+        top5_l = sorted(lg_pnl.items(), key=lambda x: x[1], reverse=True)[:5]
+        badges_l = " ".join(
+            f"<span style='background:#0f172a;border:1px solid #1e293b;border-radius:5px;padding:2px 7px;font-size:11px'>"
+            f"{html.escape(k[:22])}: <b style='color:{('#4ade80' if v>=0 else '#f87171')}'>{v:+.2f}&#8364;</b></span>"
+            for k, v in top5_l
+        )
+        top_lgs_html = f"<div style='margin-bottom:6px;font-size:11.5px;color:#94a3b8'>&#127942; <b>Pelningiausios lygos:</b> {badges_l}</div>"
+
     h_sum = (
-        svg_chart + f"<div id='histSum' style='padding:6px 10px;margin-bottom:6px;background:#090d14;border:1px solid #1e293b;border-radius:6px;font-weight:700;font-size:12.5px'>"
+        svg_chart + top_lgs_html + f"<div id='histSum' style='padding:6px 10px;margin-bottom:6px;background:#090d14;border:1px solid #1e293b;border-radius:6px;font-weight:700;font-size:12.5px'>"
         f"&#128200; Bendra Istorija: <span style='color:#38bdf8'>{wc}W / {lc}L</span> &nbsp;|&nbsp; "
         f"Balansas: <span style='color:{h_clr}'>{h_net:+.2f} &#8364; ({h_pct:+.1f}%)</span></div>"
     )
