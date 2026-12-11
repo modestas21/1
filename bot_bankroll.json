@@ -1,6 +1,18 @@
 {
-  "bankroll": 1001.57,
+  "bankroll": 965.57,
   "bets": [
+    {
+      "id": "ai_1796947337_80",
+      "d": "2026-12-11 02:00",
+      "m": "Iowa vs Iowa State",
+      "p": "🔴 AI LIVE: 1 - Iowa",
+      "sp": "🏀 Krepšinis",
+      "o": 1.64,
+      "s": 36.0,
+      "w": 59.04,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796868513_79",
       "d": "2026-12-10 04:00",
