@@ -1,6 +1,18 @@
 {
-  "bankroll": 893.57,
+  "bankroll": 871.57,
   "bets": [
+    {
+      "id": "ai_1796949123_83",
+      "d": "2026-12-11 02:00",
+      "m": "Coppin State vs Mount St. Mary's",
+      "p": "🛡️ AI DNB SMART: DNB 1 - Coppin State",
+      "sp": "🏀 Krepšinis",
+      "o": 2.04,
+      "s": 22.0,
+      "w": 44.88,
+      "st": "Laukiama",
+      "rt": "🛡️ AI DNB SMART pastate..."
+    },
     {
       "id": "ai_1796947463_82",
       "d": "2026-12-11 02:00",
@@ -11,7 +23,7 @@
       "s": 36.0,
       "w": 59.04,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:10) [12:28]",
+      "rt": "🔴 LIVE (06:10) [12:30]",
       "had_lead": true
     },
     {
@@ -24,7 +36,7 @@
       "s": 36.0,
       "w": 66.24,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:43) [20:29]",
+      "rt": "🔴 LIVE (05:15) [22:29]",
       "had_lead": true
     },
     {
