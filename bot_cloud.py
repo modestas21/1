@@ -2529,7 +2529,7 @@ def run_cycle(opened):
         night_bar = f"<div style='background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 12px;margin-bottom:8px;font-size:12px;color:#cbd5e1'>&#127749; <b>Paskutini&#371; 12 val. ataskaita:</b> <b style='color:#38bdf8'>{nw}W / {nl}L / {nco}CO</b> &nbsp;|&nbsp; Rezultatas: <b style='color:{nclr}'>{nnet:+.2f} &#8364;</b></div>"
     top3_html = top3_html + night_bar + build_ai_brain_box()
     html_out = (
-        HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__USER_PORT_BOX__", build_user_port_html(up_st)).replace("__TOP3_BOX__", top3_html)
+        HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__USER_PORT_BOX__", build_user_port_html(up_st)).replace("__TOP3_BOX__", "")
         .replace("__OPT_SALYS__", opt_s)
         .replace("__OPT_LYGOS__", opt_l)
         .replace("__HIST_CNT__", f"{wc}W/{lc}L")
