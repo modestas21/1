@@ -1134,7 +1134,7 @@ def manage_bankroll(df_all):
                 _hdf = pd.read_csv(HISTORY_FILE)
                 _bg = _hdf[_hdf["Statusas"].isin(["Laimeta", "Pralaimeta"])]
                 for _lg, _g in _bg.groupby("Lyga"):
-                    if len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.55:
+                    if not any(v in str(_lg).lower() for v in ("euroleague", "eurolyg", "champions league", "premier league", "serie a", "laliga", "bundesliga")) and len(_g) >= 2 and (len(_g[_g["Statusas"] == "Laimeta"]) / len(_g)) < 0.55:
                         banned_lgs.add(str(_lg))
             except Exception:
                 pass
