@@ -1,6 +1,18 @@
 {
-  "bankroll": 727.57,
+  "bankroll": 691.57,
   "bets": [
+    {
+      "id": "ai_1796949898_88",
+      "d": "2026-12-11 02:30",
+      "m": "Amancay Club De La Rioja vs Jujuy Basket",
+      "p": "🔴 AI LIVE: 1 - Amancay Club De La Rioja",
+      "sp": "🏀 Krepšinis",
+      "o": 1.64,
+      "s": 36.0,
+      "w": 59.04,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796949643_87",
       "d": "2026-12-11 02:30",
@@ -11,7 +23,7 @@
       "s": 36.0,
       "w": 55.44,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (10:16) [3:2]",
+      "rt": "🔴 LIVE (09:00) [9:6]",
       "had_lead": true
     },
     {
@@ -24,7 +36,7 @@
       "s": 36.0,
       "w": 51.84,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (04:25) [7:5]",
+      "rt": "🔴 LIVE (03:34) [9:5]",
       "had_lead": true
     },
     {
@@ -37,7 +49,7 @@
       "s": 36.0,
       "w": 52.56,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (15:35) [8:7]",
+      "rt": "🔴 LIVE (15:35) [11:7]",
       "had_lead": true
     },
     {
@@ -50,7 +62,7 @@
       "s": 36.0,
       "w": 68.76,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (05:20) [2:12]"
+      "rt": "🔴 LIVE (04:22) [2:14]"
     },
     {
       "id": "ai_1796949123_83",
@@ -74,7 +86,7 @@
       "s": 36.0,
       "w": 59.04,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (00:19) [18:33]",
+      "rt": "🔴 LIVE (LIVE) [18:35]",
       "had_lead": true
     },
     {
