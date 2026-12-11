@@ -982,12 +982,25 @@ def build_user_port_html(up):
     w_c = sum(1 for b in bets if b.get("st") == "Laimeta")
     l_c = sum(1 for b in bets if b.get("st") == "Pralaimeta")
     co_c = sum(1 for b in bets if b.get("st") == "Cashout")
+    up_days = {datetime.now(LT_TZ).strftime("%Y-%m-%d"): 0.0}
+    for b in bets:
+        d_k = str(b.get("d", ""))[:10]
+        if not d_k: continue
+        up_days.setdefault(d_k, 0.0)
+        if b.get("st") in ("Laimeta", "Cashout"):
+            up_days[d_k] = round(up_days[d_k] + (float(b["w"]) - float(b["s"])), 2)
+        elif b.get("st") == "Pralaimeta":
+            up_days[d_k] = round(up_days[d_k] - float(b["s"]), 2)
+    day_pills = "<button type='button' onclick=\"filterUpDay('ALL',this)\" class='up-day-btn' style='padding:2px 7px;font-size:11px;background:#065f46;color:#fff;border:1px solid #34d399;border-radius:5px;cursor:pointer'>Visos</button> " + " ".join(
+        f"<button type='button' onclick=\"filterUpDay('{dk}',this)\" class='up-day-btn' style='padding:2px 7px;font-size:11px;background:#081210;color:#cbd5e1;border:1px solid #1e293b;border-radius:5px;cursor:pointer'>{dk[5:]}: <b style='color:{('#4ade80' if dv>0 else ('#f87171' if dv<0 else '#94a3b8'))}'>{dv:+.2f} €</b></button>"
+        for dk, dv in sorted(up_days.items(), reverse=True)
+    )
     rows = ""
-    for b in bets[:20]:
+    for b in bets[:40]:
         st_b = b.get("st", "Laukiama")
         rbg = "#064e3b" if st_b == "Laimeta" else ("#450a0a" if st_b == "Pralaimeta" else ("#1e3a8a" if st_b == "Cashout" else "#0f172a"))
         rows += (
-            f"<tr style='background:{rbg}'>"
+            f"<tr data-upday='{html.escape(str(b.get('d',''))[:10])}' style='background:{rbg}'>"
             f"<td style='padding:5px;color:#94a3b8'>{html.escape(str(b.get('d','')))}</td>"
             f"<td style='padding:5px;color:#93c5fd'>{html.escape(str(b.get('lg','')))}</td>"
             f"<td style='padding:5px;font-weight:700;color:#f8fafc'>{html.escape(str(b.get('m','')))}</td>"
@@ -1010,7 +1023,8 @@ def build_user_port_html(up):
         f"<span>Pelnas: <b style='color:{clr}'>{net:+.2f} €</b> ({w_c}W/{l_c}L/{co_c}CO)</span>"
         f"<button onclick='resetUserPort()' style='padding:3px 9px;font-size:11px;background:#1e293b;color:#fde047'>&#128260; Reset 100 €</button>"
         f"</div></div>"
-        f"<table style='width:100%;font-size:12px;border-collapse:collapse'><thead><tr style='background:#081210;color:#34d399;text-align:left;font-size:11px;text-transform:uppercase'>"
+        f"<div style='margin-bottom:7px;font-size:11.5px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:5px;align-items:center'>&#128197; <b>Dienos (+/-):</b> {day_pills}</div>"
+        f"<table id='upTbl' style='width:100%;font-size:12px;border-collapse:collapse'><thead><tr style='background:#081210;color:#34d399;text-align:left;font-size:11px;text-transform:uppercase'>"
         f"<th style='padding:5px'>Data</th><th style='padding:5px'>Lyga</th><th style='padding:5px'>Rungtynės</th><th style='padding:5px'>Pasiūlymas</th><th style='padding:5px'>Koef.</th><th style='padding:5px'>Suma</th><th style='padding:5px'>Galimas</th><th style='padding:5px'>Būsena</th></tr></thead>"
         f"<tbody>{rows}</tbody></table></div>"
     )
