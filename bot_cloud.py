@@ -996,47 +996,53 @@ def build_user_port_html(up):
     up_days = {datetime.now(LT_TZ).strftime("%Y-%m-%d"): 0.0}
     for b in bets:
         d_k = str(b.get("d", ""))[:10]
-        if not d_k: continue
+        if not d_k:
+            continue
         up_days.setdefault(d_k, 0.0)
         if b.get("st") in ("Laimeta", "Cashout"):
             up_days[d_k] = round(up_days[d_k] + (float(b["w"]) - float(b["s"])), 2)
         elif b.get("st") == "Pralaimeta":
             up_days[d_k] = round(up_days[d_k] - float(b["s"]), 2)
     day_pills = "<button type='button' onclick=\"filterUpDay('ALL',this)\" class='up-day-btn' style='padding:2px 7px;font-size:11px;background:#065f46;color:#fff;border:1px solid #34d399;border-radius:5px;cursor:pointer'>Visos</button> " + " ".join(
-        f"<button type='button' onclick=\"filterUpDay('{dk}',this)\" class='up-day-btn' style='padding:2px 7px;font-size:11px;background:#081210;color:#cbd5e1;border:1px solid #1e293b;border-radius:5px;cursor:pointer'>{dk[5:]}: <b style='color:{('#4ade80' if dv>0 else ('#f87171' if dv<0 else '#94a3b8'))}'>{dv:+.2f} €</b></button>"
+        f"<button type='button' onclick=\"filterUpDay('{dk}',this)\" class='up-day-btn' style='padding:2px 7px;font-size:11px;background:#081210;color:#cbd5e1;border:1px solid #1e293b;border-radius:5px;cursor:pointer'>{dk[5:]}: <b style='color:{('#4ade80' if dv>0 else ('#f87171' if dv<0 else '#94a3b8'))}'>{dv:+.2f} &#8364;</b></button>"
         for dk, dv in sorted(up_days.items(), reverse=True)
     )
     rows = ""
     for b in bets[:40]:
         st_b = b.get("st", "Laukiama")
         rbg = "#064e3b" if st_b == "Laimeta" else ("#450a0a" if st_b == "Pralaimeta" else ("#1e3a8a" if st_b == "Cashout" else "#0f172a"))
+        d_day = html.escape(str(b.get("d", ""))[:10])
+        m_esc = html.escape(str(b.get("m", "")))
+        p_esc = html.escape(str(b.get("p", "")))
+        s_val = float(b.get("s", 0))
+        cp_txt = html.escape(f"{b.get('m','')} | {b.get('p','')} | {s_val:.2f} EUR", quote=True)
         rows += (
-            f"<tr data-upday=\"{html.escape(str(b.get('d',''))[:10])}\" style='background:{rbg}'>"
+            f"<tr data-upday='{d_day}' style='background:{rbg}'>"
             f"<td style='padding:5px;color:#94a3b8'>{html.escape(str(b.get('d','')))}</td>"
             f"<td style='padding:5px;color:#93c5fd'>{html.escape(str(b.get('lg','')))}</td>"
-            f"<td style='padding:5px;font-weight:700;color:#f8fafc'>{html.escape(str(b.get('m','')))}</td>"
-            f"<td style='padding:5px;color:#4ade80;font-weight:600'>{html.escape(str(b.get('p','')))} <button onclick="navigator.clipboard.writeText('{html.escape(str(b.get('m','')))} | {html.escape(str(b.get('p','')))} | {float(b.get('s',0)):.2f} EUR');this.innerText='✅';setTimeout(()=>this.innerText='📋',1500)" style='padding:1px 5px;font-size:10px;background:#1e293b;margin-left:4px' title='Kopijuoti'>📋</button></td>"
+            f"<td style='padding:5px;font-weight:700;color:#f8fafc'>{m_esc}</td>"
+            f"<td style='padding:5px;color:#4ade80;font-weight:600'>{p_esc} <button onclick=\"navigator.clipboard.writeText('{cp_txt}');this.innerText='✅';setTimeout(()=>this.innerText='📋',1500)\" style='padding:1px 5px;font-size:10px;background:#1e293b;margin-left:4px' title='Kopijuoti'>📋</button></td>"
             f"<td style='padding:5px;color:#38bdf8;font-weight:700'>@{b.get('o','')}</td>"
-            f"<td style='padding:5px'>{float(b.get('s',0)):.2f} €</td>"
-            f"<td style='padding:5px;color:#facc15'>{float(b.get('w',0)):.2f} €</td>"
+            f"<td style='padding:5px'>{s_val:.2f} &#8364;</td>"
+            f"<td style='padding:5px;color:#facc15'>{float(b.get('w',0)):.2f} &#8364;</td>"
             f"<td style='padding:5px'>{html.escape(str(b.get('rt','')))}</td></tr>"
         )
     if not rows:
-        rows = "<tr><td colspan='8' style='padding:10px;text-align:center;color:#94a3b8'>Laukiama stipriausių elitinių lygų (EuroLeague, Top-5) pasiūlymų...</td></tr>"
+        rows = "<tr><td colspan='8' style='padding:10px;text-align:center;color:#94a3b8'>Laukiama stipriausi&#371; elitini&#371; lyg&#371; (EuroLeague, Top-5) pasi&#363;lym&#371;...</td></tr>"
     return (
         f"<div id='userPortBox' class='card' style='border-left:5px solid #10b981;background:linear-gradient(180deg,#0b1917,#0d121c)'>"
         f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'>"
-        f"<div><b style='font-size:14px;color:#34d399'>&#128100; MANO PORTFELIS (100 € ŽMOGAUS REŽIMAS)</b> "
-        f"<span style='font-size:11px;background:#065f46;color:#a7f3d0;padding:2px 8px;border-radius:10px'>Tik TOP lygos &bull; 5–8 € statymai</span></div>"
+        f"<div><b style='font-size:14px;color:#34d399'>&#128100; MANO PORTFELIS (100 &#8364; &#381;MOGAUS RE&#381;IMAS)</b> "
+        f"<span style='font-size:11px;background:#065f46;color:#a7f3d0;padding:2px 8px;border-radius:10px'>Tik TOP lygos &bull; 5–8 &#8364; statymai</span></div>"
         f"<div style='display:flex;gap:12px;align-items:center;font-size:12.5px'>"
-        f"<span>Likutis: <b style='color:#4ade80;font-size:15px'>{bk:.2f} €</b></span>"
-        f"<span>Aktyvuose: <b>{in_p:.2f} €</b></span>"
-        f"<span>Pelnas: <b style='color:{clr}'>{net:+.2f} €</b> ({w_c}W/{l_c}L/{co_c}CO)</span>"
-        f"<button onclick='resetUserPort()' style='padding:3px 9px;font-size:11px;background:#1e293b;color:#fde047'>&#128260; Reset 100 €</button>"
+        f"<span>Likutis: <b style='color:#4ade80;font-size:15px'>{bk:.2f} &#8364;</b></span>"
+        f"<span>Aktyvuose: <b>{in_p:.2f} &#8364;</b></span>"
+        f"<span>Pelnas: <b style='color:{clr}'>{net:+.2f} &#8364;</b> ({w_c}W/{l_c}L/{co_c}CO)</span>"
+        f"<button onclick='resetUserPort()' style='padding:3px 9px;font-size:11px;background:#1e293b;color:#fde047'>&#128260; Reset 100 &#8364;</button>"
         f"</div></div>"
         f"<div style='margin-bottom:7px;font-size:11.5px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:5px;align-items:center'>&#128197; <b>Dienos (+/-):</b> {day_pills}</div>"
         f"<table id='upTbl' style='width:100%;font-size:12px;border-collapse:collapse'><thead><tr style='background:#081210;color:#34d399;text-align:left;font-size:11px;text-transform:uppercase'>"
-        f"<th style='padding:5px'>Data</th><th style='padding:5px'>Lyga</th><th style='padding:5px'>Rungtynės</th><th style='padding:5px'>Pasiūlymas</th><th style='padding:5px'>Koef.</th><th style='padding:5px'>Suma</th><th style='padding:5px'>Galimas</th><th style='padding:5px'>Būsena</th></tr></thead>"
+        f"<th style='padding:5px'>Data</th><th style='padding:5px'>Lyga</th><th style='padding:5px'>Rungtyn&#279;s</th><th style='padding:5px'>Pasi&#363;lymas</th><th style='padding:5px'>Koef.</th><th style='padding:5px'>Suma</th><th style='padding:5px'>Galimas</th><th style='padding:5px'>B&#363;sena</th></tr></thead>"
         f"<tbody>{rows}</tbody></table></div>"
     )
 
