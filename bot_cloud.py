@@ -939,7 +939,7 @@ def manage_user_portfolio(df_all):
     akt_u = [b for b in up["bets"] if b.get("st") == "Laukiama"]
     tod_u = sum(1 for b in up["bets"] if str(b.get("d", "")).startswith(today_s))
     jau_u = {str(b.get("m", "")).replace(" [CASHOUT]", "").strip() for b in up["bets"]}
-    vip_kw = ("euroleague", "eurolyg", "champions league", "europa league", "premier league", "laliga", "serie a", "bundesliga", "ligue 1", "nba", "acb")
+    vip_kw = ("euroleague", "eurolyg", "champions league", "europa league", "conference league", "premier league", "laliga", "serie a", "serie b", "bundesliga", "ligue 1", "ligue 2", "eredivisie", "liga portugal", "primeira liga", "championship", "jupiler", "super lig", "ekstraklasa", "nba", "acb")
 
     if len(akt_u) < 4 and tod_u < 5 and float(up["bankroll"]) >= 5.0:
         cands = []
@@ -953,7 +953,7 @@ def manage_user_portfolio(df_all):
             if mn in jau_u:
                 continue
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
-            if 1.45 <= km <= 1.90 and pm >= 66.0:
+            if 1.36 <= km <= 1.95 and pm >= 62.0:
                 cands.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), str(r["Lyga"])))
         cands.sort(key=lambda x: x[0], reverse=True)
         for _, mn, pn, kv, dv, lgn in cands[:(4 - len(akt_u))]:
