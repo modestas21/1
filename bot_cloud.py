@@ -2352,7 +2352,7 @@ def run_cycle(opened):
             except Exception as ge:
                 print(" -> Git push praleistas:", ge)
         if not opened:
-            # os.startfile(LOCAL_HTML)
+            # # os.startfile(LOCAL_HTML)
             opened = True
 
     print(f"[{now_hms}] Atnaujinta! Bankroll: {ai_st['bankroll']} EUR | Macu: {len(df)}")
