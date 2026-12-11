@@ -2414,7 +2414,7 @@ def run_cycle(opened):
             except Exception as ge:
                 print(" -> Git push praleistas:", ge)
         if not opened:
-            # # # # os.startfile(LOCAL_HTML)
+            # # # # # os.startfile(LOCAL_HTML)
             opened = True
 
     print(f"[{now_hms}] Atnaujinta! Bankroll: {ai_st['bankroll']} EUR | Macu: {len(df)}")
@@ -2422,13 +2422,23 @@ def run_cycle(opened):
 
 
 if __name__ == "__main__":
+    os.makedirs("/root/bettingbot/safe_vault", exist_ok=True)
     opened_flag = False
+    err_streak = 0
     while True:
         try:
             opened_flag = run_cycle(opened_flag)
+            err_streak = 0
+            shutil.copyfile(__file__, "/root/bettingbot/safe_vault/bot_ok.py")
+            if os.path.exists(BANKROLL_FILE):
+                shutil.copyfile(BANKROLL_FILE, "/root/bettingbot/safe_vault/bankroll_ok.json")
         except Exception as e:
+            err_streak += 1
             print("Klaida:", e)
-            log_err(f"Cycle error: {e}")
+            log_err(f"Cycle error ({err_streak}): {e}")
+            if err_streak >= 2 and os.path.exists("/root/bettingbot/safe_vault/bot_ok.py"):
+                shutil.copyfile("/root/bettingbot/safe_vault/bot_ok.py", __file__)
+                os._exit(1)
         if IS_CLOUD:
             break
         time.sleep(120)
