@@ -1012,7 +1012,17 @@ def manage_bankroll(df_all):
                         if ("DNB" in tag_prefix) and (new_pick_raw.startswith("1 - ") or new_pick_raw.startswith("2 - ")):
                             new_pick_raw = "DNB " + new_pick_raw
                         updated_p = f"{tag_prefix}{new_pick_raw}"
-                        if updated_p != old_p_full or abs(new_odd - float(b.get("o", 0))) >= 0.03:
+                        old_side = "1" if " 1 -" in old_p_full else ("2" if " 2 -" in old_p_full else "")
+                        new_side = "1" if " 1 -" in updated_p else ("2" if " 2 -" in updated_p else "")
+                        if old_side and new_side and old_side != new_side:
+                            co_pre = round(float(b["s"]) * 0.94, 2)
+                            b["st"] = "Cashout"
+                            b["settled_ts"] = time.time()
+                            b["w"] = co_pre
+                            b["m"] = f"{bm_clean} [CASHOUT]"
+                            b["rt"] = f"💰 PRE-MATCH CASHOUT (Sudėčių pokytis | {co_pre - float(b['s']):+.2f} €)"
+                            st["bankroll"] = round(float(st["bankroll"]) + co_pre, 2)
+                        elif updated_p != old_p_full or abs(new_odd - float(b.get("o", 0))) >= 0.03:
                             b["p"] = updated_p
                             b["o"] = round(new_odd, 2)
                             b["w"] = round(float(b["s"]) * round(new_odd, 2), 2)
