@@ -730,6 +730,23 @@ def learn_from_mistakes():
         pass
     return bad_teams, weak_patterns
 
+import math
+
+def poisson_over25_prob(exp_total_goals):
+    lam = max(0.8, min(4.8, float(exp_total_goals)))
+    p0 = math.exp(-lam)
+    p1 = lam * math.exp(-lam)
+    p2 = (lam ** 2 / 2.0) * math.exp(-lam)
+    return round((1.0 - (p0 + p1 + p2)) * 100.0, 1)
+
+def sharpe_value_score(prob_pct, odd):
+    pr = max(0.05, min(0.95, prob_pct / 100.0))
+    od = max(1.05, float(odd))
+    ev = (pr * od) - 1.0
+    var = pr * ((od - 1.0) ** 2) + (1.0 - pr)
+    std = math.sqrt(max(0.05, var))
+    return round(ev / std, 4)
+
 def calculate_consensus_score(r, sm_drops, hot_lgs, pt_mults, sm_list):
     score = 0
     reasons = []
@@ -1167,9 +1184,11 @@ def manage_bankroll(df_all):
             _mk_s = "_".join(match_key(r["Data (LT)"], r["_home"], r["_away"]))
             _drop_pct = sm_drops.get(_mk_s, 0.0)
             c_score, c_why = calculate_consensus_score(r, sm_drops, hot_lgs, pt_mults, [])
-            if c_score < 72 and not ilv:
+            if c_score < 66 and not ilv and sharpe_value_score(pm, km) < 0.03:
                 continue
-            ev_score = ((pm / 100.0) * km) + (c_score / 400.0)
+            _sh_edge = sharpe_value_score(pm, km)
+            _ou_bonus = 0.06 if ("OVER" in st_pick or "UNDER" in st_pick) else 0.0
+            ev_score = ((pm / 100.0) * km) + (c_score / 400.0) + max(0.0, _sh_edge * 0.35) + _ou_bonus
             if _drop_pct >= 8.0 and "SMART MONEY" not in str(r["Statymas"]):
                 r = r.copy(); r["Statymas"] = f"📉 SMART MONEY (-{_drop_pct}%): {r['Statymas']}"
             if 1.42 <= km <= 1.92 and pm >= 58.0 and (not ilv or pm >= 68.0):
