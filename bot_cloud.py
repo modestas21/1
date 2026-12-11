@@ -144,7 +144,7 @@ def match_key(dt_str, home, away):
     def root(t):
         t_clean = "".join(c for c in unicodedata.normalize("NFD", str(t).lower()) if unicodedata.category(c) != "Mn")
         t_clean = re.sub(r"\(w\)|\bwomen\b", "", t_clean)
-        toks = [syn.get(w, w) for w in norm_team(t_clean).split() if len(w) > 1 and w not in ("al", "el", "de", "la", "cd", "ud", "cf", "real", "vfb", "club")]
+        toks = [syn.get(w, w) for w in norm_team(t_clean).split() if len(w) > 1 and w not in ("al", "el", "de", "la", "cd", "ud", "cf", "real", "vfb", "club", "aj", "nk", "kk", "bc")]
         return toks[0] if toks else ""
     return (str(dt_str)[:10], age, root(home), root(away))
 
@@ -388,7 +388,7 @@ def detect_sport(league, sport_hint="Football"):
     if sport_hint == "Basketball":
         return "Basketball"
     lg = str(league).lower()
-    b_kw = ("nba", "ncaa", "eurocup", "eurolyg", "euroleague", "acb", "cba", "lnb", "nbb", "bnxt", "aba league", "korisliiga", "ligan", "liga otp", "liga uruguaya", "liga nacional", "liga argentina", "fiba", "basket", "kbl", "korean basketball", "tercera de ascenso", "pro a", "blno", "kup kre", "vtb", "lithuanian cup", "liga femenina", "g league")
+    b_kw = ("nba", "ncaa", "eurocup", "eurolyg", "euroleague", "acb", "cba", "lnb", "nbb", "bnxt", "aba league", "korisliiga", "ligan", "liga otp", "liga uruguaya", "liga nacional", "liga argentina", "fiba", "basket", "kbl", "korean basketball", "tercera de ascenso", "pro a", "blno", "kup kre", "vtb", "lithuanian cup", "liga femenina", "g league", "fbu", "nb i", "1a feb", "1ª feb", "slb", "b. league", "b league", "superleague")
     return "Basketball" if any(k in lg for k in b_kw) else "Football"
 
 def analyze_match(home, away, league, status, hs, as_, clock, dt_lt, sm_list, omap, kor_map, sport="Football"):
