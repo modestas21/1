@@ -868,6 +868,153 @@ def build_ai_brain_box():
         f"</div></details>"
     )
 
+USER_PORT_FILE = os.path.join(DATA_DIR, "user_portfolio.json")
+
+def manage_user_portfolio(df_all):
+    up = {"bankroll": 100.0, "start": 100.0, "bets": []}
+    if os.path.exists(USER_PORT_FILE):
+        try:
+            up = json.load(open(USER_PORT_FILE, encoding="utf-8"))
+        except Exception:
+            pass
+    rmap = {}
+    for _, r in df_all.iterrows():
+        mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
+        rmap[mn] = str(r["Rezultatas"])
+        rmap[match_key(r["Data (LT)"], r["_home"], r["_away"])] = str(r["Rezultatas"])
+    for b in up.get("bets", []):
+        if b.get("st") != "Laukiama":
+            continue
+        bm = str(b.get("m", "")).replace(" [CASHOUT]", "").strip()
+        pts = bm.split(" vs ")
+        res = rmap.get(bm) or (rmap.get(match_key(b.get("d", ""), pts[0], pts[1])) if len(pts) == 2 else None)
+        if not res:
+            continue
+        pk = str(b.get("p", ""))
+        if ":" in res and ("\u2705" in res or "\u274c" in res):
+            try:
+                hg, ag = map(int, res.split("(")[0].strip().split(":"))
+                won = evaluate_bet_win(pk, hg, ag)
+                if won is None:
+                    won = "\u2705" in res
+                if won == "PUSH":
+                    b["st"] = "Grazinta"
+                    b["rt"] = f"{hg}:{ag} (↩️ Grąžinta {float(b['s']):.2f} €)"
+                    up["bankroll"] = round(float(up["bankroll"]) + float(b["s"]), 2)
+                elif won:
+                    b["st"] = "Laimeta"
+                    b["rt"] = f"{hg}:{ag} (✅ +{float(b['w']):.2f} €)"
+                    up["bankroll"] = round(float(up["bankroll"]) + float(b["w"]), 2)
+                else:
+                    b["st"] = "Pralaimeta"
+                    b["rt"] = f"{hg}:{ag} (❌ -{float(b['s']):.2f} €)"
+            except Exception:
+                pass
+        elif "LIVE" in res:
+            b["rt"] = res
+            try:
+                m_clk = re.search(r"LIVE [(]([^)]+)[)]", res)
+                clk = m_clk.group(1).strip() if m_clk else ""
+                is_bb = ":" in clk
+                c_min = int(clk.split(":")[0].replace("'", "").split("+")[0]) if clk and clk[0].isdigit() else 0
+                sc_m = re.search(r"\[(\d+):(\d+)\]", res)
+                if sc_m:
+                    hg, ag = int(sc_m.group(1)), int(sc_m.group(2))
+                    sv, wv = float(b["s"]), float(b["w"])
+                    if (is_bb and (hg + ag) >= 60 and (("1 -" in pk and hg - ag >= 18) or ("2 -" in pk and ag - hg >= 18))) or (not is_bb and 1 <= c_min <= 88 and (("1 -" in pk and hg - ag >= 2) or ("2 -" in pk and ag - hg >= 2))):
+                        b["st"] = "Laimeta"
+                        b["rt"] = f"⚡ EARLY PAYOUT ({hg}:{ag} | ✅ +{wv:.2f} €)"
+                        up["bankroll"] = round(float(up["bankroll"]) + wv, 2)
+                    elif (is_bb and (hg + ag) >= 130 and 0 <= c_min <= 3 and (("1 -" in pk and 1 <= hg - ag <= 4) or ("2 -" in pk and 1 <= ag - hg <= 4))) or (not is_bb and 70 <= c_min <= 86 and (("1 -" in pk and hg - ag == 1) or ("2 -" in pk and ag - hg == 1))):
+                        co_v = round(sv + (wv - sv) * 0.70, 2)
+                        b["st"] = "Cashout"
+                        b["m"] = f"{bm} [CASHOUT]"
+                        b["w"] = co_v
+                        b["rt"] = f"💰 CASHOUT ({hg}:{ag} | {co_v - sv:+.2f} €)"
+                        up["bankroll"] = round(float(up["bankroll"]) + co_v, 2)
+            except Exception:
+                pass
+
+    today_s = datetime.now(LT_TZ).strftime("%Y-%m-%d")
+    akt_u = [b for b in up["bets"] if b.get("st") == "Laukiama"]
+    tod_u = sum(1 for b in up["bets"] if str(b.get("d", "")).startswith(today_s))
+    jau_u = {str(b.get("m", "")).replace(" [CASHOUT]", "").strip() for b in up["bets"]}
+    vip_kw = ("euroleague", "eurolyg", "champions league", "europa league", "premier league", "laliga", "serie a", "bundesliga", "ligue 1", "nba", "acb")
+
+    if len(akt_u) < 4 and tod_u < 5 and float(up["bankroll"]) >= 5.0:
+        cands = []
+        for _, r in df_all.iterrows():
+            if str(r["Rezultatas"]) != "Dar neįvyko" or not is_within_12h(r["Data (LT)"]) or not bool(r.get("_has_odds", False)):
+                continue
+            lg = str(r.get("Lyga", "")).lower()
+            if not any(v in lg for v in vip_kw):
+                continue
+            mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
+            if mn in jau_u:
+                continue
+            pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
+            if 1.45 <= km <= 1.90 and pm >= 66.0:
+                cands.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), str(r["Lyga"])))
+        cands.sort(key=lambda x: x[0], reverse=True)
+        for _, mn, pn, kv, dv, lgn in cands[:(4 - len(akt_u))]:
+            bk_u = float(up["bankroll"])
+            if bk_u < 5.0:
+                break
+            stk_u = round(min(bk_u, max(5.0, min(8.0, bk_u * 0.06))), 2)
+            up["bankroll"] = round(bk_u - stk_u, 2)
+            up["bets"].insert(0, {
+                "id": f"up_{int(time.time())}_{len(up['bets'])}",
+                "d": dv, "lg": lgn, "m": mn, "p": pn, "o": kv, "s": stk_u,
+                "w": round(stk_u * kv, 2), "st": "Laukiama", "rt": "⏳ Paruošta žmogui..."
+            })
+            jau_u.add(mn)
+
+    safe_write_json(USER_PORT_FILE, up)
+    return up
+
+def build_user_port_html(up):
+    bk = float(up.get("bankroll", 100.0))
+    st_init = float(up.get("start", 100.0))
+    bets = up.get("bets", [])
+    in_p = sum(float(b["s"]) for b in bets if b.get("st") == "Laukiama")
+    net = round((bk + in_p) - st_init, 2)
+    clr = "#4ade80" if net >= 0 else "#f87171"
+    w_c = sum(1 for b in bets if b.get("st") == "Laimeta")
+    l_c = sum(1 for b in bets if b.get("st") == "Pralaimeta")
+    co_c = sum(1 for b in bets if b.get("st") == "Cashout")
+    rows = ""
+    for b in bets[:20]:
+        st_b = b.get("st", "Laukiama")
+        rbg = "#064e3b" if st_b == "Laimeta" else ("#450a0a" if st_b == "Pralaimeta" else ("#1e3a8a" if st_b == "Cashout" else "#0f172a"))
+        rows += (
+            f"<tr style='background:{rbg}'>"
+            f"<td style='padding:5px;color:#94a3b8'>{html.escape(str(b.get('d','')))}</td>"
+            f"<td style='padding:5px;color:#93c5fd'>{html.escape(str(b.get('lg','')))}</td>"
+            f"<td style='padding:5px;font-weight:700;color:#f8fafc'>{html.escape(str(b.get('m','')))}</td>"
+            f"<td style='padding:5px;color:#4ade80;font-weight:600'>{html.escape(str(b.get('p','')))}</td>"
+            f"<td style='padding:5px;color:#38bdf8;font-weight:700'>@{b.get('o','')}</td>"
+            f"<td style='padding:5px'>{float(b.get('s',0)):.2f} €</td>"
+            f"<td style='padding:5px;color:#facc15'>{float(b.get('w',0)):.2f} €</td>"
+            f"<td style='padding:5px'>{html.escape(str(b.get('rt','')))}</td></tr>"
+        )
+    if not rows:
+        rows = "<tr><td colspan='8' style='padding:10px;text-align:center;color:#94a3b8'>Laukiama stipriausių elitinių lygų (EuroLeague, Top-5) pasiūlymų...</td></tr>"
+    return (
+        f"<div id='userPortBox' class='card' style='border-left:5px solid #10b981;background:linear-gradient(180deg,#0b1917,#0d121c)'>"
+        f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'>"
+        f"<div><b style='font-size:14px;color:#34d399'>&#128100; MANO PORTFELIS (100 € ŽMOGAUS REŽIMAS)</b> "
+        f"<span style='font-size:11px;background:#065f46;color:#a7f3d0;padding:2px 8px;border-radius:10px'>Tik TOP lygos &bull; 5–8 € statymai</span></div>"
+        f"<div style='display:flex;gap:12px;align-items:center;font-size:12.5px'>"
+        f"<span>Likutis: <b style='color:#4ade80;font-size:15px'>{bk:.2f} €</b></span>"
+        f"<span>Aktyvuose: <b>{in_p:.2f} €</b></span>"
+        f"<span>Pelnas: <b style='color:{clr}'>{net:+.2f} €</b> ({w_c}W/{l_c}L/{co_c}CO)</span>"
+        f"<button onclick='resetUserPort()' style='padding:3px 9px;font-size:11px;background:#1e293b;color:#fde047'>&#128260; Reset 100 €</button>"
+        f"</div></div>"
+        f"<table style='width:100%;font-size:12px;border-collapse:collapse'><thead><tr style='background:#081210;color:#34d399;text-align:left;font-size:11px;text-transform:uppercase'>"
+        f"<th style='padding:5px'>Data</th><th style='padding:5px'>Lyga</th><th style='padding:5px'>Rungtynės</th><th style='padding:5px'>Pasiūlymas</th><th style='padding:5px'>Koef.</th><th style='padding:5px'>Suma</th><th style='padding:5px'>Galimas</th><th style='padding:5px'>Būsena</th></tr></thead>"
+        f"<tbody>{rows}</tbody></table></div>"
+    )
+
 def manage_bankroll(df_all):
     st = {"bankroll": 1000.0, "bets": []}
     if os.path.exists(BANKROLL_FILE):
@@ -1328,6 +1475,7 @@ if(localStorage.getItem('guest_ok')===GUEST_PIN){document.getElementById('guestL
     <button id="sndBtn" onclick="toggleSound()" style="background:#1e293b;color:#94a3b8" title="Garso prane&#353;imai">&#128263; Garsas</button>
     <button onclick="lockGuest()" style="background:#1e293b;color:#94a3b8" title="U&#382;rakinti ekran&#261;">&#128274; U&#382;rakinti</button></div>
 </div>
+__USER_PORT_BOX__
 <div id="myBetsBox" class="card" style="display:none;border-left:5px solid #2563eb">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <b>&#129534; AI IR ADMIN STATYMAI <span style="margin-left:8px;font-size:11px;background:#064e3b;color:#4ade80;padding:3px 8px;border-radius:12px;border:1px solid #059669">&#128994; GYVAI STATO BOTAS</span></b>
@@ -1558,6 +1706,7 @@ function silentRefresh(){
     let nt=doc.getElementById('todayPnlVal'),ot=document.getElementById('todayPnlVal');if(nt&&ot){ot.innerHTML=nt.innerHTML;ot.style.color=nt.style.color;}
     let nr=doc.getElementById('roiVal'),orv=document.getElementById('roiVal');if(nr&&orv){orv.innerHTML=nr.innerHTML;orv.style.color=nr.style.color;}
     let nmw=doc.getElementById('maxWinVal'),omw=document.getElementById('maxWinVal');if(nmw&&omw){omw.innerHTML=nmw.innerHTML;}
+    let nup=doc.getElementById('userPortBox'),oup=document.getElementById('userPortBox');if(nup&&oup)oup.outerHTML=nup.outerHTML;
     let nt3=doc.getElementById('top3Box'),ot3=document.getElementById('top3Box');if(nt3&&ot3){ot3.innerHTML=nt3.innerHTML;}
     let nlb=doc.querySelector('button[data-tg="LIVE"]'),olb=document.querySelector('button[data-tg="LIVE"]');if(nlb&&olb){olb.innerHTML=nlb.innerHTML;}
     let nh=doc.getElementById('hBox'),oh=document.getElementById('hBox');
@@ -2054,6 +2203,7 @@ def run_cycle(opened):
 
     df_all = pd.DataFrame(rows)
     ai_st = manage_bankroll(df_all)
+    up_st = manage_user_portfolio(df_all)
 
     # Display filter: all today's matches + any currently LIVE match
     df = df_all[(df_all["Data (LT)"].str.startswith(today_str) & (df_all["Rezultatas"] != "Baigta")) | (df_all["_status"] == "in") | (df_all["Lyga"].str.contains("Eurolyga|Euroleague|Champions League|Europa League|Conference League", case=False, na=False))].copy()
@@ -2365,7 +2515,7 @@ def run_cycle(opened):
         night_bar = f"<div style='background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 12px;margin-bottom:8px;font-size:12px;color:#cbd5e1'>&#127749; <b>Paskutini&#371; 12 val. ataskaita:</b> <b style='color:#38bdf8'>{nw}W / {nl}L / {nco}CO</b> &nbsp;|&nbsp; Rezultatas: <b style='color:{nclr}'>{nnet:+.2f} &#8364;</b></div>"
     top3_html = top3_html + night_bar + build_ai_brain_box()
     html_out = (
-        HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__TOP3_BOX__", top3_html)
+        HTML_TEMPLATE.replace("__COUNT__", str(len(df))).replace("__USER_PORT_BOX__", build_user_port_html(up_st)).replace("__TOP3_BOX__", top3_html)
         .replace("__OPT_SALYS__", opt_s)
         .replace("__OPT_LYGOS__", opt_l)
         .replace("__HIST_CNT__", f"{wc}W/{lc}L")
