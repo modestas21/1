@@ -683,8 +683,7 @@ def get_streak_and_hot_leagues():
                 mult = 1.20
                 badge = f"<span style='background:#064e3b;color:#4ade80;padding:3px 8px;border-radius:6px;font-size:11.5px;border:1px solid #059669'>&#128293; HOT STREAK ({w_run}W) +20%</span>"
             elif l_run >= 3:
-                mult = 0.50
-                badge = f"<span style='background:#1e293b;color:#38bdf8;padding:3px 8px;border-radius:6px;font-size:11.5px;border:1px solid #0284c7'>&#10052;&#65039; COOL-DOWN ({l_run}L) 50%</span>"
+                mult = 1.0
             for lg, g in bg.groupby("Lyga"):
                 if len(g) >= 2 and (len(g[g["Statusas"] == "Laimeta"]) / len(g)) >= 0.70:
                     hot_lgs.add(str(lg))
