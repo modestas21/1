@@ -2219,6 +2219,37 @@ def run_cycle(opened):
             continue
         raw_rows.append(analyze_match(u_h, u_a, u_lg, "pre", 0, 0, "UEFA", u_dt, sm_l, o_map, kor_m, sport="Football"))
 
+    sat_2026_12_12 = [
+        ("2026-12-12 15:00", "LaLiga", "Levante", "Alaves"),
+        ("2026-12-12 16:00", "Serie A", "Cagliari", "Venezia"),
+        ("2026-12-12 16:30", "Bundesliga", "1. FC Koln", "RB Leipzig"),
+        ("2026-12-12 16:30", "Bundesliga", "Borussia Dortmund", "Augsburg"),
+        ("2026-12-12 16:30", "Bundesliga", "SC Paderborn 07", "SV Elversberg"),
+        ("2026-12-12 16:30", "Bundesliga", "VfB Stuttgart", "Union Berlin"),
+        ("2026-12-12 17:00", "Premier League", "Fulham", "Brentford"),
+        ("2026-12-12 17:00", "Premier League", "Ipswich Town", "Newcastle United"),
+        ("2026-12-12 17:00", "Premier League", "Liverpool", "Leeds United"),
+        ("2026-12-12 17:15", "LaLiga", "Villarreal", "Rayo Vallecano"),
+        ("2026-12-12 17:30", "Liga Portugal Betclic", "Estoril", "Santa Clara"),
+        ("2026-12-12 18:15", "Ligue 1", "Paris Saint-Germain", "Paris FC"),
+        ("2026-12-12 19:00", "Serie A", "Lecce", "Sassuolo"),
+        ("2026-12-12 19:00", "FIFA Intercontinental Cup", "Palmeiras", "Mamelodi Sundowns"),
+        ("2026-12-12 19:30", "Premier League", "Manchester City", "Chelsea"),
+        ("2026-12-12 19:30", "LaLiga", "Malaga", "Barcelona"),
+        ("2026-12-12 19:30", "Bundesliga", "Borussia Monchengladbach", "Eintracht Frankfurt"),
+        ("2026-12-12 20:00", "Liga Portugal Betclic", "Maritimo", "Rio Ave"),
+        ("2026-12-12 21:45", "Serie A", "Como", "Bologna"),
+        ("2026-12-12 21:45", "Ligue 1", "Angers", "Strasbourg"),
+        ("2026-12-12 21:45", "Ligue 1", "Le Havre", "Le Mans"),
+        ("2026-12-12 21:45", "Ligue 1", "Nice", "Lens"),
+        ("2026-12-12 21:45", "Ligue 1", "Brest", "Troyes"),
+        ("2026-12-12 22:00", "LaLiga", "Real Betis", "Racing Club"),
+        ("2026-12-12 22:30", "Liga Portugal Betclic", "Gil Vicente", "Sporting CP"),
+    ]
+    for s_dt, s_lg, s_h, s_a in sat_2026_12_12:
+        if s_dt[:10] == today_str:
+            raw_rows.append(analyze_match(s_h, s_a, s_lg, "pre", 0, 0, "TOP", s_dt, sm_l, o_map, kor_m, sport="Football"))
+
     # Deduplicate same match across multiple APIs (prefer LIVE/post and real odds)
     dedup = {}
     for r in raw_rows:
