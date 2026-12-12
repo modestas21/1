@@ -1,6 +1,18 @@
 {
-  "bankroll": 959.39,
+  "bankroll": 935.39,
   "bets": [
+    {
+      "id": "ai_1797052038_99",
+      "d": "2026-12-12 07:05",
+      "m": "Toyama Grouses vs Yokohama B-corsairs",
+      "p": "🔴 AI LIVE: 1 - Toyama Grouses",
+      "sp": "🏀 Krepšinis",
+      "o": 1.74,
+      "s": 24.0,
+      "w": 41.76,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797051653_98",
       "d": "2026-12-12 07:00",
@@ -11,7 +23,7 @@
       "s": 24.0,
       "w": 35.04,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:30) [9:2]",
+      "rt": "🔴 LIVE (06:24) [11:2]",
       "had_lead": true
     },
     {
