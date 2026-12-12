@@ -1,5 +1,5 @@
 {
-  "bankroll": 847.19,
+  "bankroll": 873.74,
   "bets": [
     {
       "id": "ai_1797089366_107",
@@ -11,7 +11,7 @@
       "s": 15.0,
       "w": 23.4,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (04:00) [8:5]",
+      "rt": "🔴 LIVE (03:00) [11:5]",
       "had_lead": true
     },
     {
@@ -24,7 +24,7 @@
       "s": 15.0,
       "w": 23.4,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:00) [8:4]",
+      "rt": "🔴 LIVE (05:04) [10:6]",
       "had_lead": true
     },
     {
@@ -48,9 +48,10 @@
       "o": 1.77,
       "s": 15.0,
       "w": 26.55,
-      "st": "Laukiama",
-      "rt": "🔴 LIVE (02:30) [40:24]",
-      "had_lead": true
+      "st": "Laimeta",
+      "rt": "⚡ EARLY PAYOUT (42:24 | ✅ +26.55 €)",
+      "had_lead": true,
+      "settled_ts": 1797090268.6098375
     },
     {
       "id": "ai_1797062740_103",
