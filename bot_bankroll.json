@@ -1,6 +1,18 @@
 {
-  "bankroll": 873.74,
+  "bankroll": 858.74,
   "bets": [
+    {
+      "id": "ai_1797092978_108",
+      "d": "2026-12-12 18:30",
+      "m": "Astoria Bydgoszcz vs Anwil Włocławek",
+      "p": "🔴 AI LIVE: 1 - Astoria Bydgoszcz",
+      "sp": "⚽ Futbolas",
+      "o": 1.51,
+      "s": 15.0,
+      "w": 22.65,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797089366_107",
       "d": "2026-12-12 17:30",
