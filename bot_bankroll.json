@@ -1,6 +1,18 @@
 {
-  "bankroll": 916.19,
+  "bankroll": 901.19,
   "bets": [
+    {
+      "id": "ai_1797088207_104",
+      "d": "2026-12-12 17:00",
+      "m": "Centrum Tigers vs TNT Towers",
+      "p": "🔴 AI LIVE: 1 - Centrum Tigers",
+      "sp": "⚽ Futbolas",
+      "o": 1.77,
+      "s": 15.0,
+      "w": 26.55,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797062740_103",
       "d": "2026-12-12 10:05",
