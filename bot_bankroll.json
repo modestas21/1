@@ -1,6 +1,18 @@
 {
-  "bankroll": 983.39,
+  "bankroll": 959.39,
   "bets": [
+    {
+      "id": "ai_1797051653_98",
+      "d": "2026-12-12 07:00",
+      "m": "LG Sakers vs Mobis Phoebus",
+      "p": "🔴 AI LIVE: 1 - LG Sakers",
+      "sp": "🏀 Krepšinis",
+      "o": 1.46,
+      "s": 24.0,
+      "w": 35.04,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797038813_97",
       "d": "2026-12-12 03:00",
