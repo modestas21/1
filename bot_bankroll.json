@@ -1,6 +1,30 @@
 {
-  "bankroll": 947.49,
+  "bankroll": 914.49,
   "bets": [
+    {
+      "id": "ai_1797034307_96",
+      "d": "2026-12-12 01:30",
+      "m": "Racing Club de Avellaneda vs River Plate",
+      "p": "🔴 AI LIVE: 1 - Racing Club de Avellaneda",
+      "sp": "🏀 Krepšinis",
+      "o": 1.84,
+      "s": 16.0,
+      "w": 29.44,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1797034307_95",
+      "d": "2026-12-12 02:00",
+      "m": "Regatas San Nicolas vs La Unión De Colón",
+      "p": "🔴 AI LIVE: 1 - Regatas San Nicolas",
+      "sp": "🏀 Krepšinis",
+      "o": 1.7,
+      "s": 17.0,
+      "w": 28.9,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1796955494_94",
       "d": "2026-12-11 04:00",
