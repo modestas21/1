@@ -11,7 +11,7 @@
       "s": 16.0,
       "w": 29.44,
       "st": "Laukiama",
-      "rt": "🔴 AI LIVE pastate..."
+      "rt": "🔴 LIVE (01:58) [42:43]"
     },
     {
       "id": "ai_1797034307_95",
@@ -23,7 +23,8 @@
       "s": 17.0,
       "w": 28.9,
       "st": "Laukiama",
-      "rt": "🔴 AI LIVE pastate..."
+      "rt": "🔴 LIVE (05:01) [12:9]",
+      "had_lead": true
     },
     {
       "id": "ai_1796955494_94",
