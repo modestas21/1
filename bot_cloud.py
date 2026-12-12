@@ -897,6 +897,28 @@ def manage_user_portfolio(df_all):
         if b.get("st") != "Laukiama":
             continue
         bm = str(b.get("m", "")).replace(" [CASHOUT]", "").strip()
+        if " + " in bm and "COMBO (2x):" in str(b.get("p", "")):
+            m_parts = [x.strip() for x in bm.split(" + ")]
+            p_raw = str(b.get("p", "")).split("COMBO (2x):", 1)[-1].strip()
+            p_parts = [x.strip() for x in p_raw.split(" + ")]
+            if len(m_parts) == 2 and len(p_parts) == 2:
+                r1, r2 = rmap.get(m_parts[0], ""), rmap.get(m_parts[1], "")
+                if ":" in r1 and ("✅" in r1 or "❌" in r1) and ":" in r2 and ("✅" in r2 or "❌" in r2):
+                    h1, a1 = map(int, r1.split("(")[0].strip().split(":"))
+                    h2, a2 = map(int, r2.split("(")[0].strip().split(":"))
+                    w1 = evaluate_bet_win(p_parts[0], h1, a1)
+                    w2 = evaluate_bet_win(p_parts[1], h2, a2)
+                    if w1 and w2:
+                        b["st"] = "Laimeta"
+                        b["rt"] = f"{h1}:{a1}✅ & {h2}:{a2}✅ (+{float(b['w']):.2f} €)"
+                        up["bankroll"] = round(float(up["bankroll"]) + float(b["w"]), 2)
+                        send_phone_alert("✅ COMBO LAIMĖJO!", f"{bm}\n💰 +{float(b['w']):.2f} €")
+                    else:
+                        b["st"] = "Pralaimeta"
+                        b["rt"] = f"{h1}:{a1} & {h2}:{a2} (❌ -{float(b['s']):.2f} €)"
+                else:
+                    b["rt"] = f"{r1.split('(')[0].strip() or 'Laukia'} | {r2.split('(')[0].strip() or 'Laukia'}"
+            continue
         pts = bm.split(" vs ")
         res = rmap.get(bm) or (rmap.get(match_key(b.get("d", ""), pts[0], pts[1])) if len(pts) == 2 else None)
         if not res:
@@ -952,8 +974,8 @@ def manage_user_portfolio(df_all):
     jau_u = {str(b.get("m", "")).replace(" [CASHOUT]", "").strip() for b in up["bets"]}
     vip_kw = ("euroleague", "eurolyg", "champions league", "europa league", "conference league", "premier league", "laliga", "serie a", "serie b", "bundesliga", "ligue 1", "ligue 2", "eredivisie", "liga portugal", "primeira liga", "championship", "jupiler", "super lig", "ekstraklasa", "nba", "acb")
 
-    if len(akt_u) < 4 and tod_u < 5 and float(up["bankroll"]) >= 5.0:
-        cands = []
+    if len(akt_u) < 4 and tod_u < 6 and float(up["bankroll"]) >= 5.0:
+        singles_hi, combo_pool = [], []
         for _, r in df_all.iterrows():
             if str(r["Rezultatas"]) != "Dar neįvyko" or not is_within_12h(r["Data (LT)"]):
                 continue
@@ -961,13 +983,36 @@ def manage_user_portfolio(df_all):
             if not any(v in lg for v in vip_kw):
                 continue
             mn = strip_tags(r["Rungtynes"]).split("|")[-1].strip()
-            if mn in jau_u:
+            if any(mn in x for x in jau_u):
                 continue
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
-            if 1.36 <= km <= 1.98 and pm >= 60.0:
-                cands.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), str(r["Lyga"])))
-        cands.sort(key=lambda x: x[0], reverse=True)
-        for _, mn, pn, kv, dv, lgn in cands[:(4 - len(akt_u))]:
+            if 1.60 <= km <= 2.05 and pm >= 58.0:
+                singles_hi.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), str(r["Lyga"])))
+            elif 1.34 <= km < 1.60 and pm >= 65.0:
+                combo_pool.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), str(r["Lyga"])))
+        singles_hi.sort(key=lambda x: x[0], reverse=True)
+        combo_pool.sort(key=lambda x: x[0], reverse=True)
+
+        # 1) Jei yra bent 2 stiprus mazi kof -> sujungiame juos i viena pelninga 2x COMBO (@1.85 - @2.40)!
+        if len(combo_pool) >= 2 and float(up["bankroll"]) >= 5.0 and len(akt_u) < 4:
+            a, b_leg = combo_pool[0], combo_pool[1]
+            c_o = round(a[3] * b_leg[3], 2)
+            bk_u = float(up["bankroll"])
+            stk_u = round(min(bk_u, max(5.0, min(7.0, bk_u * 0.06))), 2)
+            up["bankroll"] = round(bk_u - stk_u, 2)
+            cm_name = f"{a[1]} + {b_leg[1]}"
+            cm_pick = f"🔗 COMBO (2x): {a[2]} + {b_leg[2]}"
+            up["bets"].insert(0, {
+                "id": f"upc_{int(time.time())}_{len(up['bets'])}",
+                "d": a[4], "lg": f"{a[5]} / {b_leg[5]}", "m": cm_name, "p": cm_pick, "o": c_o, "s": stk_u,
+                "w": round(stk_u * c_o, 2), "st": "Laukiama", "rt": "⏳ COMBO paruoštas..."
+            })
+            jau_u.add(a[1]); jau_u.add(b_leg[1])
+            akt_u.append(1)
+            send_phone_alert("🔗 MANO PORTFELIS COMBO (2x)", f"⚽ {cm_name}\n📌 {cm_pick}\n📈 Bendras kof.: @{c_o} | Suma: {stk_u:.2f} €")
+
+        # 2) Likusias vietas uzpildome tik stipriais @1.60 - @2.05 Single statymais!
+        for _, mn, pn, kv, dv, lgn in singles_hi[:max(0, 4 - len(akt_u))]:
             bk_u = float(up["bankroll"])
             if bk_u < 5.0:
                 break
@@ -979,7 +1024,7 @@ def manage_user_portfolio(df_all):
                 "w": round(stk_u * kv, 2), "st": "Laukiama", "rt": "⏳ Paruošta žmogui..."
             })
             jau_u.add(mn)
-            send_phone_alert("🎯 MANO PORTFELIS (100 €)", f"🏆 {lgn}\n⚽ {mn}\n📌 {pn} (@{kv})\n💶 Suma: {stk_u:.2f} €")
+            send_phone_alert("🎯 MANO PORTFELIS (@1.60+)", f"🏆 {lgn}\n⚽ {mn}\n📌 {pn} (@{kv})\n💶 Suma: {stk_u:.2f} €")
 
     safe_write_json(USER_PORT_FILE, up)
     return up
