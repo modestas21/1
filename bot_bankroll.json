@@ -1,6 +1,18 @@
 {
-  "bankroll": 914.49,
+  "bankroll": 890.49,
   "bets": [
+    {
+      "id": "ai_1797038813_97",
+      "d": "2026-12-12 03:00",
+      "m": "Colorado State vs Wyoming",
+      "p": "🔴 AI LIVE: 1 - Colorado State",
+      "sp": "🏀 Krepšinis",
+      "o": 1.44,
+      "s": 24.0,
+      "w": 34.56,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797034307_96",
       "d": "2026-12-12 01:30",
@@ -11,7 +23,7 @@
       "s": 16.0,
       "w": 29.44,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (03:28) [90:77]",
+      "rt": "🔴 LIVE (02:04) [92:77]",
       "had_lead": true
     },
     {
@@ -24,7 +36,7 @@
       "s": 17.0,
       "w": 28.9,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (03:31) [50:43]",
+      "rt": "🔴 LIVE (02:10) [52:48]",
       "had_lead": true
     },
     {
