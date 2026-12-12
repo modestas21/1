@@ -1,6 +1,18 @@
 {
-  "bankroll": 964.19,
+  "bankroll": 940.19,
   "bets": [
+    {
+      "id": "ai_1797060691_102",
+      "d": "2026-12-12 09:30",
+      "m": "Seoul Samsung Thunders vs Dongbu Promy",
+      "p": "🔴 AI LIVE: 1 - Seoul Samsung Thunders",
+      "sp": "🏀 Krepšinis",
+      "o": 1.84,
+      "s": 24.0,
+      "w": 44.16,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797055638_101",
       "d": "2026-12-12 08:05",
@@ -11,7 +23,7 @@
       "s": 24.0,
       "w": 37.44,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (07:10) [47:52]",
+      "rt": "🔴 LIVE (07:10) [47:54]",
       "had_lead": true
     },
     {
@@ -24,7 +36,7 @@
       "s": 24.0,
       "w": 38.64,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (09:25) [43:54]",
+      "rt": "🔴 LIVE (09:25) [43:60]",
       "had_lead": true
     },
     {
