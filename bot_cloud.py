@@ -955,7 +955,7 @@ def manage_user_portfolio(df_all):
     if len(akt_u) < 4 and tod_u < 5 and float(up["bankroll"]) >= 5.0:
         cands = []
         for _, r in df_all.iterrows():
-            if str(r["Rezultatas"]) != "Dar neįvyko" or not is_within_12h(r["Data (LT)"]) or not bool(r.get("_has_odds", False)):
+            if str(r["Rezultatas"]) != "Dar neįvyko" or not is_within_12h(r["Data (LT)"]):
                 continue
             lg = str(r.get("Lyga", "")).lower()
             if not any(v in lg for v in vip_kw):
@@ -964,7 +964,7 @@ def manage_user_portfolio(df_all):
             if mn in jau_u:
                 continue
             pm, km = float(r["Tikimybe_%"] or 0), float(r["Koeficientas"] or 1.5)
-            if 1.36 <= km <= 1.95 and pm >= 62.0:
+            if 1.36 <= km <= 1.98 and pm >= 60.0:
                 cands.append((pm * km, mn, str(r["Statymas"]), km, str(r["Data (LT)"]), str(r["Lyga"])))
         cands.sort(key=lambda x: x[0], reverse=True)
         for _, mn, pn, kv, dv, lgn in cands[:(4 - len(akt_u))]:
@@ -979,6 +979,7 @@ def manage_user_portfolio(df_all):
                 "w": round(stk_u * kv, 2), "st": "Laukiama", "rt": "⏳ Paruošta žmogui..."
             })
             jau_u.add(mn)
+            send_phone_alert("🎯 MANO PORTFELIS (100 €)", f"🏆 {lgn}\n⚽ {mn}\n📌 {pn} (@{kv})\n💶 Suma: {stk_u:.2f} €")
 
     safe_write_json(USER_PORT_FILE, up)
     return up
