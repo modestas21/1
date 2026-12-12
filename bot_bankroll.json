@@ -1,6 +1,30 @@
 {
-  "bankroll": 877.19,
+  "bankroll": 847.19,
   "bets": [
+    {
+      "id": "ai_1797089366_107",
+      "d": "2026-12-12 17:30",
+      "m": "As Karditsas vs Maroussi Honda",
+      "p": "🔴 AI LIVE: 1 - As Karditsas",
+      "sp": "⚽ Futbolas",
+      "o": 1.56,
+      "s": 15.0,
+      "w": 23.4,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
+    {
+      "id": "ai_1797089366_106",
+      "d": "2026-12-12 17:30",
+      "m": "EBAA Aarhus vs Værløse BBK",
+      "p": "🔴 AI LIVE: 1 - EBAA Aarhus",
+      "sp": "⚽ Futbolas",
+      "o": 1.56,
+      "s": 15.0,
+      "w": 23.4,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797088978_105",
       "d": "2026-12-12 17:20",
@@ -23,7 +47,7 @@
       "s": 15.0,
       "w": 26.55,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (09:45) [15:16]",
+      "rt": "🔴 LIVE (09:24) [18:16]",
       "had_lead": true
     },
     {
