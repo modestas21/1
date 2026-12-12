@@ -1,6 +1,18 @@
 {
-  "bankroll": 940.19,
+  "bankroll": 916.19,
   "bets": [
+    {
+      "id": "ai_1797062740_103",
+      "d": "2026-12-12 10:05",
+      "m": "Toyota Alvark vs Levanga Hokkaido",
+      "p": "🔴 AI LIVE: 1 - Toyota Alvark",
+      "sp": "🏀 Krepšinis",
+      "o": 1.59,
+      "s": 24.0,
+      "w": 38.16,
+      "st": "Laukiama",
+      "rt": "🔴 AI LIVE pastate..."
+    },
     {
       "id": "ai_1797060691_102",
       "d": "2026-12-12 09:30",
@@ -11,7 +23,7 @@
       "s": 24.0,
       "w": 44.16,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (07:42) [21:27]"
+      "rt": "🔴 LIVE (06:55) [21:30]"
     },
     {
       "id": "ai_1797055638_101",
@@ -36,7 +48,7 @@
       "s": 24.0,
       "w": 38.64,
       "st": "Laukiama",
-      "rt": "🔴 LIVE (06:45) [64:90]",
+      "rt": "🔴 LIVE (05:46) [67:90]",
       "had_lead": true
     },
     {
